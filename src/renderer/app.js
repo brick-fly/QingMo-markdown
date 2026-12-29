@@ -1000,11 +1000,19 @@ function openDropdown(btn, items) {
   document.body.appendChild(el);
   const rect = btn.getBoundingClientRect();
   const er = el.getBoundingClientRect();
-  let left = rect.left;
-  if (left + er.width > window.innerWidth - 8) left = window.innerWidth - er.width - 8;
-  left = Math.max(6, left);
-  el.style.left = `${left}px`;
-  el.style.top = `${rect.bottom + 5}px`;
+  let left, top;
+  if (btn.classList.contains('side-btn')) {
+    // 纵向工具栏的下拉菜单从按钮右侧展开，并限制在视口内
+    left = rect.right + 6;
+    if (left + er.width > window.innerWidth - 8) left = Math.max(6, rect.left - er.width - 6);
+    top = Math.min(rect.top, window.innerHeight - er.height - 8);
+  } else {
+    left = rect.left;
+    if (left + er.width > window.innerWidth - 8) left = window.innerWidth - er.width - 8;
+    top = rect.bottom + 5;
+  }
+  el.style.left = `${Math.max(6, left)}px`;
+  el.style.top = `${Math.max(6, top)}px`;
   activeMenuEl = el;
 }
 
@@ -1082,7 +1090,7 @@ const ICONS = {
 function makeBtn(parent, opts) {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'tb-btn';
+  b.className = opts.side ? 'side-btn' : 'tb-btn';
   b.title = opts.title || '';
   b.innerHTML = `${opts.icon || ''}<span>${opts.label || ''}</span>${opts.caret ? '<span class="caret">▾</span>' : ''}`;
   if (opts.onClick) b.addEventListener('click', () => opts.onClick(b));
@@ -1120,9 +1128,9 @@ async function openAboutDialog() {
 
 function buildToolbar() {
   const fileGroup = $('toolbar-file');
-  makeBtn(fileGroup, { icon: ICONS.folder, label: '打开', title: '打开本地 Markdown 文件到新标签页，可多选 (Ctrl+O)', onClick: openViaDialog });
-  makeBtn(fileGroup, { icon: ICONS.save, label: '保存', title: '保存到磁盘 (Ctrl+S)，另存为 Ctrl+Shift+S', onClick: saveCurrent });
-  const recentBtn = makeBtn(fileGroup, { icon: ICONS.clock, title: '最近打开的文件', onClick: (b) => openRecentMenu(b) });
+  makeBtn(fileGroup, { side: true, icon: ICONS.folder, label: '打开', title: '打开本地 Markdown 文件到新标签页，可多选 (Ctrl+O)', onClick: openViaDialog });
+  makeBtn(fileGroup, { side: true, icon: ICONS.save, label: '保存', title: '保存到磁盘 (Ctrl+S)，另存为 Ctrl+Shift+S', onClick: saveCurrent });
+  const recentBtn = makeBtn(fileGroup, { side: true, icon: ICONS.clock, label: '最近', title: '最近打开的文件', onClick: (b) => openRecentMenu(b) });
   void recentBtn;
 
   const sep = (p) => { const s = document.createElement('span'); s.className = 'tb-sep'; p.appendChild(s); };
@@ -1188,18 +1196,21 @@ function buildToolbar() {
     vmGroup.appendChild(b);
   }
   right.appendChild(vmGroup);
-  const outlineBtn = makeBtn(right, { icon: ICONS.outline, title: '显示/隐藏大纲侧边栏', onClick: () => {
+
+  const util = $('toolbar-right-util');
+  const outlineBtn = makeBtn(util, { side: true, icon: ICONS.outline, label: '大纲', title: '显示/隐藏大纲侧边栏', onClick: () => {
     $('outline-sidebar').classList.toggle('hidden');
     outlineBtn.classList.toggle('active', !$('outline-sidebar').classList.contains('hidden'));
   } });
-  makeBtn(right, { icon: state.theme === 'dark' ? ICONS.sun : ICONS.moon, title: '切换浅色/深色主题 (Ctrl+Shift+L)', onClick: (b) => toggleTheme(b) });
-  makeBtn(right, { icon: ICONS.export, label: '导出', caret: true, title: '导出文件', onClick: (b) => openDropdown(b, [
+  const themeBtn = makeBtn(util, { side: true, icon: state.theme === 'dark' ? ICONS.sun : ICONS.moon, label: '主题', title: '切换浅色/深色主题 (Ctrl+Shift+L)', onClick: (b) => toggleTheme(b) });
+  themeBtn.dataset.role = 'theme';
+  makeBtn(util, { side: true, icon: ICONS.export, label: '导出', caret: true, title: '导出文件', onClick: (b) => openDropdown(b, [
     { label: '导出为 HTML（单文件自包含）', sub: 'Ctrl+E', action: exportHtml },
     { label: '导出为 PDF（A4）', sub: 'Ctrl+Shift+P', action: exportPdf },
     { sep: true },
     { label: 'Markdown 另存为…', sub: 'Ctrl+Shift+S', action: () => saveAsCurrent() },
   ]) });
-  makeBtn(right, { icon: ICONS.help, title: '语法与快捷键帮助', onClick: () => $('help-dialog').showModal() });
+  makeBtn(util, { side: true, icon: ICONS.help, label: '帮助', title: '语法与快捷键帮助', onClick: () => $('help-dialog').showModal() });
 }
 
 function prefixOrdered() {
@@ -1225,7 +1236,7 @@ function toggleTheme(btn) {
   // 重新渲染预览以同步代码主题与 Mermaid 配色
   renderPreviewNow();
   if (btn) {
-    btn.innerHTML = next === 'dark' ? ICONS.sun : ICONS.moon;
+    btn.innerHTML = `${next === 'dark' ? ICONS.sun : ICONS.moon}<span>主题</span>`;
   }
 }
 

@@ -657,6 +657,40 @@ async function run() {
     aboutDialog.opened && aboutDialog.closedByX && !mainSrc.includes("app.getPath('downloads')") && !mainSrc.includes('导出第三方许可证全文'),
     aboutDialog);
 
+  // J. 左侧纵向工具栏：原顶部横向两组按钮改为竖排，下拉向右弹出，工作区紧接其右侧
+  const sideBar = await js(`
+    const side = document.getElementById('side-toolbar');
+    const ws = document.getElementById('workspace');
+    const btns = Array.from(side.querySelectorAll('.side-btn'));
+    const r = side.getBoundingClientRect();
+    const wr = ws.getBoundingClientRect();
+    const tops = btns.map(b => Math.round(b.getBoundingClientRect().top));
+    const strictlyVertical = tops.every((t, i) => i === 0 || t > tops[i - 1]);
+    const topbarBtns = Array.from(document.querySelectorAll('.topbar .tb-btn'))
+      .filter(b => /打开|保存|最近|大纲|主题|导出|帮助/.test(b.textContent));
+    const exportBtn = btns.find(b => b.textContent.includes('导出'));
+    exportBtn.click();
+    const menu = document.querySelector('.menu-pop');
+    const mr = menu.getBoundingClientRect();
+    const br = exportBtn.getBoundingClientRect();
+    const menuRight = mr.left >= br.right - 1 && mr.top >= 0;
+    document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    const themeBtn = side.querySelector('[data-role="theme"]');
+    themeBtn.click();
+    const themeLabel = themeBtn.textContent.trim();
+    themeBtn.click();
+    return {
+      sideWidth: Math.round(r.width), sideLeft: Math.round(r.left), sideHeight: Math.round(r.height),
+      wsLeft: Math.round(wr.left), count: btns.length, labels: btns.map(b => b.textContent.trim()),
+      strictlyVertical, topbarBtns: topbarBtns.length, menuRight, themeLabel,
+    };
+  `);
+  check('横向文件/工具按钮改为左侧纵向工具栏（7 项竖排、顶栏无重复、菜单向右弹出）',
+    sideBar.sideLeft <= 2 && sideBar.sideWidth > 40 && sideBar.sideWidth < 80 &&
+    sideBar.wsLeft >= sideBar.sideLeft + sideBar.sideWidth - 1 &&
+    sideBar.count === 7 && sideBar.strictlyVertical && sideBar.topbarBtns === 0 &&
+    sideBar.menuRight && sideBar.themeLabel === '主题', sideBar);
+
   // 关于弹窗截图目检
   await js(`await window.__qmTest.openAboutDialog(); return true;`);
   await sleep(200);

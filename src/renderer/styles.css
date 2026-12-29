@@ -75,6 +75,7 @@ html, body {
   background: var(--bg-app);
   -webkit-font-smoothing: antialiased;
 }
+body { display: flex; flex-direction: column; }
 
 button { font-family: inherit; }
 
@@ -90,6 +91,7 @@ button { font-family: inherit; }
   border-bottom: 1px solid var(--border);
   user-select: none;
   overflow: hidden;
+  flex-shrink: 0;
 }
 .tb-group { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .format-group { flex: 1; justify-content: center; overflow-x: auto; scrollbar-width: none; padding: 0 4px; }
@@ -292,10 +294,70 @@ button { font-family: inherit; }
 }
 .new-tab-btn:hover { background: var(--accent-soft); color: var(--accent); }
 
-/* ===== 主工作区 ===== */
-.workspace {
+/* ===== 左侧纵向工具栏 + 主工作区 ===== */
+.content-row {
+  flex: 1;
   display: flex;
-  height: calc(100% - 46px - 34px - 29px);
+  min-height: 0;
+  overflow: hidden;
+}
+.side-toolbar {
+  width: 56px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  gap: 2px;
+  background: var(--bg-toolbar);
+  border-right: 1px solid var(--border);
+  user-select: none;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.side-toolbar::-webkit-scrollbar { display: none; }
+.side-group {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.side-sep {
+  width: 28px;
+  height: 1px;
+  background: var(--border);
+  margin: 6px 0;
+  flex-shrink: 0;
+}
+.side-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 48px;
+  height: 48px;
+  padding: 4px 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.side-btn:hover, .side-btn.active { background: var(--accent-soft); color: var(--accent); }
+.side-btn svg { flex-shrink: 0; }
+.side-btn .caret { display: none; }
+
+.workspace {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
   position: relative;
   overflow: hidden;
 }
@@ -381,7 +443,7 @@ button { font-family: inherit; }
 .statusbar {
   height: 29px; display: flex; align-items: center; justify-content: space-between;
   padding: 0 12px; background: var(--bg-toolbar); border-top: 1px solid var(--border);
-  color: var(--text-muted); font-size: 12px; user-select: none;
+  color: var(--text-muted); font-size: 12px; user-select: none; flex-shrink: 0;
 }
 .status-left, .status-right { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .status-sep { color: var(--border-strong); }

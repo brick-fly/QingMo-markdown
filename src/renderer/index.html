@@ -20,8 +20,6 @@
         </svg>
         <span class="brand-name">青墨</span>
       </div>
-      <span class="tb-sep"></span>
-      <div id="toolbar-file" class="btn-row"></div>
     </div>
 
     <div class="tb-group format-group" id="toolbar-format"></div>
@@ -36,7 +34,14 @@
     <button id="new-tab-btn" class="new-tab-btn" type="button" title="新建标签页（不保存当前文档也可直接新建）Ctrl+N">+</button>
   </nav>
 
-  <main id="workspace" class="workspace" data-view-mode="split">
+  <div id="content-row" class="content-row">
+    <aside id="side-toolbar" class="side-toolbar" aria-label="纵向工具栏">
+      <div id="toolbar-file" class="side-group"></div>
+      <div class="side-sep"></div>
+      <div id="toolbar-right-util" class="side-group"></div>
+    </aside>
+
+    <main id="workspace" class="workspace" data-view-mode="split">
     <aside id="outline-sidebar" class="outline-sidebar hidden">
       <div class="outline-head">
         <span>大纲</span>
@@ -69,7 +74,8 @@
     <section id="preview-pane" class="preview-pane">
       <article id="preview" class="markdown-body"></article>
     </section>
-  </main>
+    </main>
+  </div>
 
   <footer class="statusbar">
     <div class="status-left">
