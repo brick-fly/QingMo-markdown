@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' app: data: blob: https: http:; font-src 'self'; connect-src 'self' app:; object-src 'none'; base-uri 'none';" />
+  <title>青墨 Markdown</title>
+  <link rel="stylesheet" href="./vendor/katex.min.css" />
+  <link rel="stylesheet" href="./vendor/hljs-github.min.css" id="hljs-theme" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="tb-group brand-group">
+      <div class="brand" title="青墨 Markdown">
+        <svg class="brand-mark" viewBox="0 0 28 28" width="22" height="22" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="25" height="25" rx="6" fill="currentColor" />
+          <path d="M9 18.5L18.8 8.7c.5-.5 1.4-.5 1.9 0l.6.6c.5.5.5 1.4 0 1.9L11.5 20.8l-3.6.9z" fill="none" stroke="var(--bg-panel)" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="M16.5 11l2.5 2.5" stroke="var(--bg-panel)" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-name">青墨</span>
+      </div>
+      <span class="tb-sep"></span>
+      <div id="toolbar-file" class="btn-row"></div>
+    </div>
+
+    <div class="tb-group format-group" id="toolbar-format"></div>
+
+    <div class="tb-group right-group">
+      <div id="toolbar-right" class="btn-row"></div>
+    </div>
+  </header>
+
+  <nav id="tabbar" class="tabbar" aria-label="打开的标签页">
+    <div id="tab-list" class="tab-list" role="tablist"></div>
+    <button id="new-tab-btn" class="new-tab-btn" type="button" title="新建标签页（不保存当前文档也可直接新建）Ctrl+N">+</button>
+  </nav>
+
+  <main id="workspace" class="workspace" data-view-mode="split">
+    <aside id="outline-sidebar" class="outline-sidebar hidden">
+      <div class="outline-head">
+        <span>大纲</span>
+        <button id="outline-close" class="icon-btn" title="关闭大纲">×</button>
+      </div>
+      <div id="outline-list" class="outline-list"></div>
+    </aside>
+
+    <section id="editor-pane" class="editor-pane">
+      <div id="find-bar" class="find-bar hidden">
+        <div class="find-row">
+          <input id="find-input" type="text" placeholder="查找 (Enter 下一个, Shift+Enter 上一个)" />
+          <span id="find-count" class="find-count">0/0</span>
+          <button id="find-prev" class="icon-btn" title="上一个">↑</button>
+          <button id="find-next" class="icon-btn" title="下一个">↓</button>
+          <button id="find-close" class="icon-btn" title="关闭 (Esc)">×</button>
+        </div>
+        <div class="find-row replace-row hidden" id="replace-row">
+          <input id="replace-input" type="text" placeholder="替换为" />
+          <button id="replace-one" class="mini-btn">替换</button>
+          <button id="replace-all" class="mini-btn">全部替换</button>
+        </div>
+      </div>
+      <div id="line-gutter" class="line-gutter" aria-hidden="true"><div id="line-gutter-inner" class="line-gutter-inner"></div></div>
+      <textarea id="editor" class="editor" spellcheck="false" wrap="soft" aria-label="Markdown 编辑器"></textarea>
+    </section>
+
+    <div id="divider" class="divider" role="separator" title="拖拽调整分栏宽度（双击恢复 50%）"></div>
+
+    <section id="preview-pane" class="preview-pane">
+      <article id="preview" class="markdown-body"></article>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <div class="status-left">
+      <span id="save-dot" class="save-dot"></span>
+      <span id="save-status">未修改</span>
+      <span class="status-sep">|</span>
+      <span id="doc-path" class="doc-path" title="">未命名文档</span>
+    </div>
+    <div class="status-right">
+      <span id="word-count">0 字</span>
+      <span class="status-sep">|</span>
+      <span id="cursor-pos">行 1，列 1</span>
+      <span class="status-sep">|</span>
+      <label class="status-check"><input type="checkbox" id="opt-wrap" checked /> 自动换行</label>
+      <label class="status-check"><input type="checkbox" id="opt-sync" checked /> 同步滚动</label>
+    </div>
+  </footer>
+
+  <div id="menu-root"></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <dialog id="help-dialog" class="help-dialog">
+    <div class="dialog-head">
+      <h2>语法与快捷键速查</h2>
+      <button id="help-close" class="icon-btn" title="关闭">×</button>
+    </div>
+    <div class="help-body">
+      <section>
+        <h3>快捷键</h3>
+        <div class="kbd-grid">
+          <span>新建标签页（保留当前）</span><kbd>Ctrl + N</kbd>
+          <span>关闭当前标签页</span><kbd>Ctrl + W</kbd>
+          <span>上/下切换标签页</span><kbd>Ctrl + Tab / Shift+Tab</kbd>
+          <span>打开文件（新标签，可多选）</span><kbd>Ctrl + O</kbd>
+          <span>保存当前标签到磁盘</span><kbd>Ctrl + S</kbd>
+          <span>当前标签另存为</span><kbd>Ctrl + Shift + S</kbd>
+          <span>粗体 / 斜体 / 删除线</span><kbd>Ctrl + B / I / D</kbd>
+          <span>行内代码 / 代码块</span><kbd>Ctrl + ` / Ctrl + Shift + `</kbd>
+          <span>链接 / 图片</span><kbd>Ctrl + K / Ctrl + Shift + I</kbd>
+          <span>查找 / 替换</span><kbd>Ctrl + F / Ctrl + H</kbd>
+          <span>导出 HTML / PDF</span><kbd>Ctrl + E / Ctrl + Shift + P</kbd>
+          <span>浅色 / 深色切换</span><kbd>Ctrl + Shift + L</kbd>
+          <span>编辑器 / 编辑器预览 / 预览</span><kbd>Ctrl+Alt + 1 / 2 / 3</kbd>
+          <span>调整字号 / 恢复</span><kbd>Ctrl + = / - / 0</kbd>
+        </div>
+      </section>
+      <section>
+        <h3>支持的 Markdown 扩展</h3>
+        <ul class="syntax-list">
+          <li><b>数学公式</b>：行内 <code>$E = mc^2$</code>，块级用两行 <code>$$</code> 包住公式（KaTeX 渲染）</li>
+          <li><b>Mermaid 图表</b>：代码块语言写 <code>mermaid</code>（流程图、时序图、甘特图、状态图等）</li>
+          <li><b>目录</b>：单独一行写 <code>[TOC]</code> 自动生成多级目录</li>
+          <li><b>脚注</b>：正文写 <code>[^1]</code>，任意位置写 <code>[^1]: 脚注内容</code></li>
+          <li><b>高亮</b>：<code>==需要高亮的文字==</code>，任务列表 <code>- [ ]</code> 预览中可直接点击勾选</li>
+          <li><b>Callout 提示框</b>：引用块首行写 <code>&gt; [!NOTE]</code>、<code>[!TIP]</code>、<code>[!WARNING]</code></li>
+          <li><b>本地图片</b>：直接截图粘贴到编辑器，自动保存到文档旁的 <code>assets/</code> 目录</li>
+        </ul>
+      </section>
+      <p class="license-note">开源组件许可证文本随附于软件资源目录 THIRD_PARTY_LICENSES.txt。</p>
+    </div>
+  </dialog>
+
+  <dialog id="about-dialog" class="help-dialog about-dialog">
+    <div class="dialog-head">
+      <h2>关于青墨 Markdown</h2>
+      <button id="about-close" class="icon-btn" title="关闭">×</button>
+    </div>
+    <div class="about-body">
+      <div class="about-brand">
+        <svg viewBox="0 0 28 28" width="42" height="42" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="25" height="25" rx="6" fill="#3f6253" />
+          <path d="M9 18.5L18.8 8.7c.5-.5 1.4-.5 1.9 0l.6.6c.5.5.5 1.4 0 1.9L11.5 20.8l-3.6.9z" fill="none" stroke="#faf9f6" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="M16.5 11l2.5 2.5" stroke="#faf9f6" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <div class="about-title">青墨 Markdown <span id="about-version" class="about-version">1.0.0</span></div>
+          <div class="about-subtitle">一款离线运行、干净重写的桌面 Markdown 编辑器。</div>
+        </div>
+      </div>
+      <p id="about-runtime" class="about-line">运行时信息加载中…</p>
+      <p class="about-line">开源组件：marked (MIT) · DOMPurify (Apache-2.0 / MPL-2.0) · KaTeX (MIT) · highlight.js (BSD-3-Clause) · Mermaid (MIT)</p>
+      <p class="license-note">第三方许可证全文已随包附带（资源目录下 THIRD_PARTY_LICENSES.txt），可通过顶部菜单「帮助 → 查看第三方许可证全文」在系统文本查看器中查看，关闭本窗口不会生成或下载任何文件。</p>
+      <div class="about-actions">
+        <button id="about-ok" type="button" class="primary-btn">确定</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./renderer.js"></script>
+</body>
+</html>

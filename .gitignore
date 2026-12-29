@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Electron-builder output & local packaging dirs
+release/
+.pack-out/
+deliverables/
+.release-backups/
+win-unpacked-prev/
+last-build.json
+
+# Test outputs & screenshots
+test-output/
+artifacts/
+
+# WorkBuddy sidecar files
+*.miora
+
+# Editor / OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

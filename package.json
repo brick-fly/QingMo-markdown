@@ -1,0 +1,63 @@
+{
+  "name": "qingmo-markdown",
+  "productName": "青墨 Markdown",
+  "version": "1.0.0",
+  "description": "青墨 Markdown —— 离线、干净重写的桌面 Markdown 编辑器",
+  "main": "src/main/main.js",
+  "author": "QingMo",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node scripts/run-electron.mjs",
+    "test:smoke": "npm run build && node scripts/smoke-test.mjs",
+    "dist": "npm run build && node scripts/package-win.mjs"
+  },
+  "devDependencies": {
+    "dompurify": "3.2.4",
+    "electron": "44.13.3",
+    "electron-builder": "26.18.0",
+    "esbuild": "^0.28.2",
+    "highlight.js": "11.9.0",
+    "katex": "0.16.9",
+    "marked": "12.0.0",
+    "mermaid": "11.15.0"
+  },
+  "build": {
+    "appId": "cn.qingmo.markdown",
+    "productName": "青墨 Markdown",
+    "electronDist": "node_modules/electron/dist",
+    "npmRebuild": false,
+    "asar": true,
+    "files": [
+      "src/main/**/*",
+      "dist/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "artifactName": "QingMo-Markdown-${version}-${arch}.${ext}",
+    "win": {
+      "icon": "assets/icon.png",
+      "target": [
+        "nsis",
+        "zip"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "青墨 Markdown"
+    },
+    "fileAssociations": [
+      {
+        "ext": "md",
+        "name": "Markdown 文档",
+        "role": "Editor"
+      }
+    ]
+  }
+}
