@@ -97,6 +97,10 @@ async function run() {
   `);
   check('默认文档渲染标题/表格/公式/代码块', defaultInfo.headings > 5 && defaultInfo.tables >= 1 && defaultInfo.katex >= 2 && defaultInfo.codeBlocks >= 1, defaultInfo);
 
+  const initialWinTitle = win.getTitle();
+  check('窗口标题不追加重复的「 - 青墨 Markdown」字段',
+    initialWinTitle.replace(/^● /, '') === '欢迎使用青墨 Markdown.md', initialWinTitle);
+
   // 2. 等待默认 Mermaid 图表渲染完成
   await js('await window.__qmTest.renderMermaidDone(); return true;');
   const defaultMermaid = await js(`
@@ -692,11 +696,11 @@ async function run() {
       strictlyVertical, topbarBtns: topbarBtns.length, menuRight, themeLabel,
     };
   `);
-  check('横向文件/工具按钮改为左侧纵向工具栏（8 项竖排、顶栏无重复、菜单向右弹出）',
+  check('横向文件/工具按钮改为左侧纵向工具栏（7 项竖排、无重复帮助入口、菜单向右弹出）',
     sideBar.sideLeft <= 2 && sideBar.sideWidth > 40 && sideBar.sideWidth < 80 &&
     sideBar.wsLeft >= sideBar.sideLeft + sideBar.sideWidth - 1 &&
-    sideBar.count === 8 && sideBar.strictlyVertical && sideBar.topbarBtns === 0 &&
-    sideBar.menuRight && sideBar.themeLabel === '主题', sideBar);
+    sideBar.count === 7 && sideBar.strictlyVertical && sideBar.topbarBtns === 0 &&
+    !sideBar.labels.includes('帮助') && sideBar.menuRight && sideBar.themeLabel === '主题', sideBar);
 
   // K. 去掉左上角 logo；关闭最后一个标签真正删除，首页展示 Markdown 常用命令，且未命名序号不递增
   const homeState = await js(`

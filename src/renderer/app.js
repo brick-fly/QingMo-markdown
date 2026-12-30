@@ -1421,7 +1421,6 @@ function buildToolbar() {
     { sep: true },
     { label: 'Markdown 另存为…', sub: 'Ctrl+Shift+S', action: () => saveAsCurrent() },
   ]) });
-  makeBtn(util, { side: true, icon: ICONS.help, label: '帮助', title: '语法与快捷键帮助', onClick: () => $('help-dialog').showModal() });
 }
 
 function prefixOrdered() {

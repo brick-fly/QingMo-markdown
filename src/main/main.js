@@ -663,7 +663,8 @@ function registerIpc() {
   ipcMain.on('win:setDirty', (_e, { dirty, title, anyDirty }) => {
     mainWindowDirty = typeof anyDirty === 'boolean' ? anyDirty : !!dirty;
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.setTitle(`${dirty ? '● ' : ''}${title || '未命名'} - 青墨 Markdown`);
+      // 标题栏只显示文档名，不再追加「 - 青墨 Markdown」重复字段
+      mainWindow.setTitle(`${dirty ? '● ' : ''}${String(title || '未命名').trim()}`);
     }
   });
   ipcMain.on('win:forceClose', () => {
