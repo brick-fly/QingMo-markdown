@@ -1194,22 +1194,28 @@ function insertCurrentTime() {
   insertTextAt(s, e, stamp, stamp.length, stamp.length);
 }
 
-// 常用预设色（20 色，覆盖标准色相与深浅）；任意颜色通过下方原生调色盘 / HEX 输入选择
-const COLOR_SWATCHES = [
-  ['#c0392b', '红色'], ['#e74c3c', '浅红'], ['#d35400', '橙色'], ['#e67e22', '浅橙'],
-  ['#b7950b', '暗黄'], ['#f1c40f', '金黄'], ['#1e8449', '绿色'], ['#2ecc71', '浅绿'],
-  ['#148f77', '青色'], ['#1abc9c', '浅青'], ['#2471a3', '蓝色'], ['#3498db', '浅蓝'],
-  ['#5b4b8a', '靛色'], ['#8e44ad', '紫色'], ['#a04000', '棕色'], ['#795548', '深棕'],
-  ['#7f8c8d', '灰色'], ['#95a5a6', '浅灰'], ['#1c1c1c', '黑色'], ['#ffffff', '白色'],
+// Office / Windows 风格色板：主题色 + 10 列 × 6 档深浅色阶 + 标准色 + 系统原生颜色对话框
+const COLOR_THEME_ROW = [
+  '#ffffff', '#000000', '#1f3864', '#2f5597', '#c00000', '#548235', '#7030a0', '#00b0f0', '#ed7d31', '#ffc000',
 ];
-
-function normalizeHexColor(raw) {
-  const s = String(raw || '').trim();
-  const m = s.match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
-  if (!m) return null;
-  const h = m[1];
-  return '#' + (h.length === 3 ? h.split('').map((c) => c + c).join('') : h).toLowerCase();
+const COLOR_STANDARD_ROW = [
+  '#c00000', '#ff0000', '#ffc000', '#ffff00', '#92d050', '#00b050', '#00b0f0', '#0070c0', '#002060', '#7030a0',
+];
+const COLOR_TINT_BASES = [
+  [0, 0], [210, 10], [42, 30], [210, 65], [200, 65],
+  [0, 60], [105, 48], [270, 40], [180, 55], [28, 85],
+];
+const COLOR_TINT_LEVELS = [0.92, 0.80, 0.64, 0.46, 0.32, 0.20];
+function hslToHex(h, s, l) {
+  const S = s / 100, L = l / 100;
+  const k = (n) => (n + h / 30) % 12;
+  const a = S * Math.min(L, 1 - L);
+  const c = (n) => Math.round(255 * (L - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))));
+  return '#' + [c(0), c(8), c(4)].map((v) => v.toString(16).padStart(2, '0')).join('');
 }
+const COLOR_TINT_GRID = COLOR_TINT_LEVELS.flatMap((l) =>
+  COLOR_TINT_BASES.map(([h, s]) => hslToHex(h, s, Math.round(l * 100))),
+);
 
 function applyFontColor(hex) {
   closeMenu();
@@ -1221,62 +1227,59 @@ function openColorMenu(btn) {
     custom: () => {
       const panel = document.createElement('div');
       panel.className = 'color-panel';
+      const frag = document.createDocumentFragment();
 
-      const title = document.createElement('div');
-      title.className = 'color-panel-title';
-      title.textContent = '常用颜色';
-      panel.appendChild(title);
-
-      const grid = document.createElement('div');
-      grid.className = 'color-grid';
-      for (const [hex, name] of COLOR_SWATCHES) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'color-swatch';
-        b.style.background = hex;
-        b.title = `${name} ${hex}`;
-        b.addEventListener('click', () => applyFontColor(hex));
-        grid.appendChild(b);
-      }
-      panel.appendChild(grid);
-
-      const customTitle = document.createElement('div');
-      customTitle.className = 'color-panel-title';
-      customTitle.textContent = '自定义颜色（调色盘 / HEX）';
-      panel.appendChild(customTitle);
-
-      const row = document.createElement('div');
-      row.className = 'color-custom-row';
-      const picker = document.createElement('input');
-      picker.type = 'color';
-      picker.className = 'color-picker';
-      picker.value = '#c0392b';
-      picker.title = '打开系统调色盘选择任意颜色';
-      const hexInput = document.createElement('input');
-      hexInput.type = 'text';
-      hexInput.className = 'color-hex';
-      hexInput.value = '#c0392b';
-      hexInput.maxLength = 7;
-      hexInput.placeholder = '#RRGGBB';
-      hexInput.spellcheck = false;
-      picker.addEventListener('input', () => { hexInput.value = picker.value; });
-      hexInput.addEventListener('input', () => {
-        const hex = normalizeHexColor(hexInput.value);
-        if (hex) picker.value = hex;
-      });
-      const apply = document.createElement('button');
-      apply.type = 'button';
-      apply.className = 'color-apply';
-      apply.textContent = '应用';
-      apply.title = '将所选题色应用到选中文字';
-      const doApply = () => {
-        const hex = normalizeHexColor(hexInput.value) || normalizeHexColor(picker.value);
-        if (hex) applyFontColor(hex);
+      const addSwatches = (className, colors) => {
+        const row = document.createElement('div');
+        row.className = className;
+        for (const hex of colors) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'color-swatch';
+          b.style.background = hex;
+          b.title = hex;
+          b.dataset.color = hex;
+          row.appendChild(b);
+        }
+        frag.appendChild(row);
       };
-      apply.addEventListener('click', doApply);
-      hexInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doApply(); } });
-      row.append(picker, hexInput, apply);
-      panel.appendChild(row);
+      const addDivider = () => {
+        const d = document.createElement('div');
+        d.className = 'color-panel-divider';
+        frag.appendChild(d);
+      };
+
+      addSwatches('color-panel-theme', COLOR_THEME_ROW);
+      addDivider();
+      addSwatches('color-panel-tints', COLOR_TINT_GRID);
+      addDivider();
+      const stdTitle = document.createElement('div');
+      stdTitle.className = 'color-panel-title';
+      stdTitle.textContent = '标准色';
+      frag.appendChild(stdTitle);
+      addSwatches('color-panel-standard', COLOR_STANDARD_ROW);
+      addDivider();
+
+      // 「其他颜色(M)…」触发隐藏的 <input type="color">，Windows 下直接弹出系统原生「颜色」对话框（标准/自定义色盘）
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'color-more-btn';
+      more.innerHTML = '<span class="color-wheel" aria-hidden="true"></span><span>其他颜色(M)…</span>';
+      const nativePicker = document.createElement('input');
+      nativePicker.type = 'color';
+      nativePicker.className = 'color-native-picker';
+      nativePicker.value = '#000000';
+      nativePicker.title = '系统颜色选择器';
+      more.addEventListener('click', () => nativePicker.click());
+      nativePicker.addEventListener('change', () => applyFontColor(nativePicker.value));
+      frag.append(more, nativePicker);
+      panel.appendChild(frag);
+
+      // 事件委托：整个色板仅绑定一个 click 监听
+      panel.addEventListener('click', (e) => {
+        const sw = e.target.closest('.color-swatch');
+        if (sw) applyFontColor(sw.dataset.color);
+      });
       return panel;
     },
   }]);
@@ -1419,6 +1422,10 @@ const EMOJI_LABELS = {
 };
 
 const ALL_EMOJIS = EMOJI_CATEGORIES.flatMap((c) => c.items);
+// 预计算去重列表，避免每次打开面板重复构造 Set
+const EMOJI_ALL_UNIQUE = [...new Set(ALL_EMOJIS)];
+const EMOJI_CATEGORY_ITEMS = Object.fromEntries(EMOJI_CATEGORIES.map((c) => [c.id, [...new Set(c.items)]]));
+const EMOJI_PAGE_SIZE = 150;
 
 function insertEmoji(em) {
   const s = editor.selectionStart;
@@ -1431,17 +1438,18 @@ function openEmojiMenu(btn) {
     custom: () => {
       const panel = document.createElement('div');
       panel.className = 'emoji-panel';
+      const frag = document.createDocumentFragment();
 
       const search = document.createElement('input');
       search.type = 'search';
       search.className = 'emoji-search';
       search.placeholder = '搜索表情（如：笑、心、火箭、食物）';
       search.spellcheck = false;
-      panel.appendChild(search);
 
       const tabs = document.createElement('div');
       tabs.className = 'emoji-tabs';
-      let activeCat = 'all';
+      // 默认落在「笑脸与情感」分类，避免首屏一次性渲染全部 1000+ 按钮造成卡顿
+      let activeCat = 'smileys';
       const tabButtons = [];
       const addTab = (id, icon, name) => {
         const t = document.createElement('button');
@@ -1449,8 +1457,10 @@ function openEmojiMenu(btn) {
         t.className = 'emoji-tab' + (id === activeCat ? ' active' : '');
         t.textContent = `${icon} ${name}`;
         t.title = name;
+        t.dataset.cat = id;
         t.addEventListener('click', () => {
           activeCat = id;
+          shownCount = EMOJI_PAGE_SIZE;
           tabButtons.forEach((b) => b.classList.toggle('active', b === t));
           renderGrid();
         });
@@ -1459,16 +1469,27 @@ function openEmojiMenu(btn) {
       };
       addTab('all', '✨', '全部');
       for (const c of EMOJI_CATEGORIES) addTab(c.id, c.icon, c.name);
-      panel.appendChild(tabs);
 
       const grid = document.createElement('div');
       grid.className = 'emoji-grid';
-      panel.appendChild(grid);
+      // 事件委托：整个网格仅一个 click 监听，不为每个表情创建监听器
+      grid.addEventListener('click', (e) => {
+        const b = e.target.closest('.emoji-item');
+        if (!b) return;
+        closeMenu();
+        insertEmoji(b.dataset.emoji);
+      });
 
+      const moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'emoji-more';
+      moreBtn.textContent = '加载更多表情…';
       const foot = document.createElement('div');
       foot.className = 'emoji-foot';
-      panel.appendChild(foot);
+      frag.append(search, tabs, grid, moreBtn, foot);
+      panel.appendChild(frag);
 
+      let shownCount = EMOJI_PAGE_SIZE;
       const renderGrid = () => {
         const q = search.value.trim().toLowerCase();
         let list = [];
@@ -1483,22 +1504,25 @@ function openEmojiMenu(btn) {
             }
           }
         } else {
-          const cat = EMOJI_CATEGORIES.find((c) => c.id === activeCat);
-          list = cat ? [...new Set(cat.items)] : [...new Set(ALL_EMOJIS)];
+          list = activeCat === 'all' ? EMOJI_ALL_UNIQUE : (EMOJI_CATEGORY_ITEMS[activeCat] || []);
         }
-        grid.replaceChildren();
-        for (const em of list) {
+        const page = list.slice(0, shownCount);
+        const gFrag = document.createDocumentFragment();
+        for (const em of page) {
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'emoji-item';
           b.textContent = em;
           b.title = EMOJI_LABELS[em] ? `${em} ${EMOJI_LABELS[em]}` : em;
-          b.addEventListener('click', () => { closeMenu(); insertEmoji(em); });
-          grid.appendChild(b);
+          b.dataset.emoji = em;
+          gFrag.appendChild(b);
         }
-        foot.textContent = `共 ${list.length} 个表情（Unicode Emoji 分类 · 离线原生字形）`;
+        grid.replaceChildren(gFrag);
+        moreBtn.hidden = page.length >= list.length;
+        foot.textContent = `显示 ${page.length} / ${list.length} 个表情（共 ${EMOJI_ALL_UNIQUE.length} 个 · 离线原生字形）`;
       };
-      search.addEventListener('input', renderGrid);
+      moreBtn.addEventListener('click', () => { shownCount += EMOJI_PAGE_SIZE; renderGrid(); });
+      search.addEventListener('input', () => { shownCount = EMOJI_PAGE_SIZE; renderGrid(); });
       renderGrid();
       return panel;
     },

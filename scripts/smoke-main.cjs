@@ -799,26 +799,42 @@ async function run() {
     const missing = mustHave.filter(k => !titles.some(t => t.includes(k)));
     const find = (k) => btns.find(b => b.title.includes(k));
     T.editor.value = '';
+    const tEmoji0 = performance.now();
     find('插入表情').click();
+    const emojiBuildMs = +(performance.now() - tEmoji0).toFixed(1);
     const emojiCount = document.querySelectorAll('.emoji-item').length;
     const emojiTabs = document.querySelectorAll('.emoji-tab').length;
+    const defaultMoreHidden = document.querySelector('.emoji-more').hidden &&
+      getComputedStyle(document.querySelector('.emoji-more')).display === 'none';
+    // 切换到「全部」并点加载更多，验证分页懒加载生效
+    document.querySelector('.emoji-tab[data-cat="all"]').click();
+    const moreBtn = document.querySelector('.emoji-more');
+    const hasMoreBtn = !!moreBtn && !moreBtn.hidden;
+    document.querySelector('.emoji-more').click();
+    const emojiAfterMore = document.querySelectorAll('.emoji-item').length;
     const search = document.querySelector('.emoji-search');
     search.value = '火箭';
     search.dispatchEvent(new Event('input'));
-    const searchHit = Array.from(document.querySelectorAll('.emoji-item')).some(b => b.textContent === '🚀');
+    const searchHit = Array.from(document.querySelectorAll('.emoji-item')).some(b => b.dataset.emoji === '🚀');
     search.value = '';
     search.dispatchEvent(new Event('input'));
     document.querySelector('.emoji-item').click();
     const afterEmoji = T.editor.value;
     find('文字颜色').click();
     const colorCount = document.querySelectorAll('.color-swatch').length;
-    const hasColorPicker = !!document.querySelector('.color-picker[type="color"]');
+    const colorTheme = document.querySelectorAll('.color-panel-theme .color-swatch').length;
+    const colorTints = document.querySelectorAll('.color-panel-tints .color-swatch').length;
+    const colorStandard = document.querySelectorAll('.color-panel-standard .color-swatch').length;
+    const moreColorBtn = document.querySelector('.color-more-btn');
+    const hasNativePicker = !!document.querySelector('.color-more-btn + .color-native-picker[type="color"]');
+    const hasMoreColorBtn = !!moreColorBtn && moreColorBtn.textContent.includes('其他颜色(M)');
+    const noHexInput = !document.querySelector('.color-hex');
     document.querySelector('.color-swatch').click();
     const afterPresetColor = T.editor.value;
     find('文字颜色').click();
-    const hexInput = document.querySelector('.color-hex');
-    hexInput.value = '#123456';
-    document.querySelector('.color-apply').click();
+    const nativePicker = document.querySelector('.color-native-picker');
+    nativePicker.value = '#123456';
+    nativePicker.dispatchEvent(new Event('change'));
     const afterColor = T.editor.value;
     find('段落居中').click();
     find('折叠区域').click();
@@ -829,17 +845,21 @@ async function run() {
     const html = T.preview.innerHTML;
     return {
       count: btns.length, separators: document.querySelectorAll('#toolbar-format .tb-sep').length,
-      missing, emojiCount, emojiTabs, searchHit, colorCount, hasColorPicker,
+      missing, emojiBuildMs, emojiCount, emojiAfterMore, emojiTabs, defaultMoreHidden, hasMoreBtn, searchHit,
+      colorCount, colorTheme, colorTints, colorStandard, hasMoreColorBtn, hasNativePicker, noHexInput,
       afterEmoji, afterPresetColor, afterColor,
       hasAlign: html.includes('align="center"'), hasDetails: html.includes('<details>'),
       hasTime: /\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}/.test(md),
       hasPlantUml: md.includes('\`\`\`plantuml'),
     };
   `);
-  check('工具条 8 组共 34 项；表情 9 大分类可搜索、颜色支持自定义调色盘',
+  check('工具条 8 组 34 项；表情分页加载无卡顿，Office 色板 + 系统原生颜色对话框',
     toolbarFull.count === 34 && toolbarFull.separators === 7 && toolbarFull.missing.length === 0 &&
-    toolbarFull.emojiCount >= 500 && toolbarFull.emojiTabs === 10 && toolbarFull.searchHit &&
-    toolbarFull.colorCount === 20 && toolbarFull.hasColorPicker &&
+    toolbarFull.emojiBuildMs < 500 && toolbarFull.emojiCount === 150 && toolbarFull.emojiAfterMore > 150 &&
+    toolbarFull.emojiTabs === 10 && toolbarFull.defaultMoreHidden && toolbarFull.hasMoreBtn && toolbarFull.searchHit &&
+    toolbarFull.colorCount === 80 && toolbarFull.colorTheme === 10 &&
+    toolbarFull.colorTints === 60 && toolbarFull.colorStandard === 10 &&
+    toolbarFull.hasMoreColorBtn && toolbarFull.hasNativePicker && toolbarFull.noHexInput &&
     toolbarFull.afterEmoji.length > 0 && toolbarFull.afterPresetColor.includes('<font color=') &&
     toolbarFull.afterColor.includes('<font color="#123456">') &&
     toolbarFull.hasAlign && toolbarFull.hasDetails && toolbarFull.hasTime && toolbarFull.hasPlantUml, toolbarFull);
