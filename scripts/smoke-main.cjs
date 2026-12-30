@@ -801,11 +801,24 @@ async function run() {
     T.editor.value = '';
     find('插入表情').click();
     const emojiCount = document.querySelectorAll('.emoji-item').length;
+    const emojiTabs = document.querySelectorAll('.emoji-tab').length;
+    const search = document.querySelector('.emoji-search');
+    search.value = '火箭';
+    search.dispatchEvent(new Event('input'));
+    const searchHit = Array.from(document.querySelectorAll('.emoji-item')).some(b => b.textContent === '🚀');
+    search.value = '';
+    search.dispatchEvent(new Event('input'));
     document.querySelector('.emoji-item').click();
     const afterEmoji = T.editor.value;
     find('文字颜色').click();
     const colorCount = document.querySelectorAll('.color-swatch').length;
+    const hasColorPicker = !!document.querySelector('.color-picker[type="color"]');
     document.querySelector('.color-swatch').click();
+    const afterPresetColor = T.editor.value;
+    find('文字颜色').click();
+    const hexInput = document.querySelector('.color-hex');
+    hexInput.value = '#123456';
+    document.querySelector('.color-apply').click();
     const afterColor = T.editor.value;
     find('段落居中').click();
     find('折叠区域').click();
@@ -816,16 +829,19 @@ async function run() {
     const html = T.preview.innerHTML;
     return {
       count: btns.length, separators: document.querySelectorAll('#toolbar-format .tb-sep').length,
-      missing, emojiCount, colorCount, afterEmoji, afterColor,
+      missing, emojiCount, emojiTabs, searchHit, colorCount, hasColorPicker,
+      afterEmoji, afterPresetColor, afterColor,
       hasAlign: html.includes('align="center"'), hasDetails: html.includes('<details>'),
       hasTime: /\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}/.test(md),
       hasPlantUml: md.includes('\`\`\`plantuml'),
     };
   `);
-  check('工具条 8 组共 34 项，补齐表情/颜色/锚点/折叠/时间/对齐/PlantUML 等动作',
+  check('工具条 8 组共 34 项；表情 9 大分类可搜索、颜色支持自定义调色盘',
     toolbarFull.count === 34 && toolbarFull.separators === 7 && toolbarFull.missing.length === 0 &&
-    toolbarFull.emojiCount >= 30 && toolbarFull.colorCount === 8 &&
-    toolbarFull.afterEmoji.length > 0 && toolbarFull.afterColor.includes('<font color=') &&
+    toolbarFull.emojiCount >= 500 && toolbarFull.emojiTabs === 10 && toolbarFull.searchHit &&
+    toolbarFull.colorCount === 20 && toolbarFull.hasColorPicker &&
+    toolbarFull.afterEmoji.length > 0 && toolbarFull.afterPresetColor.includes('<font color=') &&
+    toolbarFull.afterColor.includes('<font color="#123456">') &&
     toolbarFull.hasAlign && toolbarFull.hasDetails && toolbarFull.hasTime && toolbarFull.hasPlantUml, toolbarFull);
 
   // M. 14 寸笔记本常见宽度下工具条 34 项一屏完整显示（无横向裁切）

@@ -1194,13 +1194,39 @@ function insertCurrentTime() {
   insertTextAt(s, e, stamp, stamp.length, stamp.length);
 }
 
+// 常用预设色（20 色，覆盖标准色相与深浅）；任意颜色通过下方原生调色盘 / HEX 输入选择
 const COLOR_SWATCHES = [
-  ['#c0392b', '红色'], ['#d35400', '橙色'], ['#b7950b', '黄色'], ['#1e8449', '绿色'],
-  ['#2471a3', '蓝色'], ['#5b4b8a', '靛色'], ['#7f8c8d', '灰色'], ['#1c1c1c', '黑色'],
+  ['#c0392b', '红色'], ['#e74c3c', '浅红'], ['#d35400', '橙色'], ['#e67e22', '浅橙'],
+  ['#b7950b', '暗黄'], ['#f1c40f', '金黄'], ['#1e8449', '绿色'], ['#2ecc71', '浅绿'],
+  ['#148f77', '青色'], ['#1abc9c', '浅青'], ['#2471a3', '蓝色'], ['#3498db', '浅蓝'],
+  ['#5b4b8a', '靛色'], ['#8e44ad', '紫色'], ['#a04000', '棕色'], ['#795548', '深棕'],
+  ['#7f8c8d', '灰色'], ['#95a5a6', '浅灰'], ['#1c1c1c', '黑色'], ['#ffffff', '白色'],
 ];
+
+function normalizeHexColor(raw) {
+  const s = String(raw || '').trim();
+  const m = s.match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!m) return null;
+  const h = m[1];
+  return '#' + (h.length === 3 ? h.split('').map((c) => c + c).join('') : h).toLowerCase();
+}
+
+function applyFontColor(hex) {
+  closeMenu();
+  wrapSelection(`<font color="${hex}">`, '</font>', '彩色文字');
+}
+
 function openColorMenu(btn) {
   openDropdown(btn, [{
     custom: () => {
+      const panel = document.createElement('div');
+      panel.className = 'color-panel';
+
+      const title = document.createElement('div');
+      title.className = 'color-panel-title';
+      title.textContent = '常用颜色';
+      panel.appendChild(title);
+
       const grid = document.createElement('div');
       grid.className = 'color-grid';
       for (const [hex, name] of COLOR_SWATCHES) {
@@ -1208,45 +1234,273 @@ function openColorMenu(btn) {
         b.type = 'button';
         b.className = 'color-swatch';
         b.style.background = hex;
-        b.title = name;
-        b.addEventListener('click', () => {
-          closeMenu();
-          wrapSelection(`<font color="${hex}">`, '</font>', '彩色文字');
-        });
+        b.title = `${name} ${hex}`;
+        b.addEventListener('click', () => applyFontColor(hex));
         grid.appendChild(b);
       }
-      return grid;
+      panel.appendChild(grid);
+
+      const customTitle = document.createElement('div');
+      customTitle.className = 'color-panel-title';
+      customTitle.textContent = '自定义颜色（调色盘 / HEX）';
+      panel.appendChild(customTitle);
+
+      const row = document.createElement('div');
+      row.className = 'color-custom-row';
+      const picker = document.createElement('input');
+      picker.type = 'color';
+      picker.className = 'color-picker';
+      picker.value = '#c0392b';
+      picker.title = '打开系统调色盘选择任意颜色';
+      const hexInput = document.createElement('input');
+      hexInput.type = 'text';
+      hexInput.className = 'color-hex';
+      hexInput.value = '#c0392b';
+      hexInput.maxLength = 7;
+      hexInput.placeholder = '#RRGGBB';
+      hexInput.spellcheck = false;
+      picker.addEventListener('input', () => { hexInput.value = picker.value; });
+      hexInput.addEventListener('input', () => {
+        const hex = normalizeHexColor(hexInput.value);
+        if (hex) picker.value = hex;
+      });
+      const apply = document.createElement('button');
+      apply.type = 'button';
+      apply.className = 'color-apply';
+      apply.textContent = '应用';
+      apply.title = '将所选题色应用到选中文字';
+      const doApply = () => {
+        const hex = normalizeHexColor(hexInput.value) || normalizeHexColor(picker.value);
+        if (hex) applyFontColor(hex);
+      };
+      apply.addEventListener('click', doApply);
+      hexInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doApply(); } });
+      row.append(picker, hexInput, apply);
+      panel.appendChild(row);
+      return panel;
     },
   }]);
 }
 
-const EMOJIS = [
-  '😀', '😄', '😁', '😂', '😊', '😍', '🥰', '😎',
-  '🤔', '😅', '😭', '😱', '😡', '🥳', '🤝', '👍',
-  '👎', '👏', '🙌', '🙏', '💪', '👀', '🎉', '🔥',
-  '✨', '⭐', '❤️', '💯', '💡', '✅', '❌', '⚠️',
-  '🚀', '📌', '📝', '📚', '💻', '🛠️', '☕', '🍀',
+// 参照 Unicode Emoji 16.0 的九大分类（旗帜在 Windows 下部分不显示，仅收录通用旗帜）
+// 使用系统原生 Unicode 字形，离线自包含，无需任何图片资源或外链
+const EMOJI_CATEGORIES = [
+  {
+    id: 'smileys', name: '笑脸与情感', icon: '😀', keywords: '笑 表情 开心 难过 生气 哭 爱 心 脸 smile face emotion heart',
+    items: [
+      '😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','🫠','😉','😊','😇','🥰','😍',
+      '🤩','😘','😗','😚','😙','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🫢','🫣','🤫',
+      '🤔','🫡','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🫥','😮‍💨','🤥','😌','😔',
+      '😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','🤯','🤠','🥳',
+      '😎','🤓','🧐','😕','😟','🙁','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥',
+      '😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿',
+      '💀','☠️','💩','🤡','👹','👺','👻','👽','👾','🤖','😺','😸','😹','😻','😼','😽',
+      '🙀','😿','😾','🙈','🙉','🙊','💋','💌','💘','💝','💖','💗','💓','💞','💕','❣️',
+      '💔','❤️‍🔥','❤️‍🩹','❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💯','💢','💥','💫',
+      '💦','💨','🕳️','💭','💤','🗯️',
+    ],
+  },
+  {
+    id: 'people', name: '手势与人物', icon: '👋', keywords: '手 手势 人 竖大拇指 拍手 鼓掌 握 拳头 指 眼睛 脑 hand people thumbs',
+    items: [
+      '👋','🤚','🖐️','✋','🖖','👌','🤌','🤏','✌️','🤞','🫰','🤟','🤘','🤙','👈','👉',
+      '👆','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','🫶','👐','🤲','🤝','🙏',
+      '✍️','💅','🤳','💪','🦾','🦵','🦶','👂','🦻','👃','🧠','🫀','🫁','🦷','🦴','👀',
+      '👁️','👅','👄','👶','🧒','👦','👧','🧑','👨','👩','🧓','👴','👵','🙍','🙎','🙅',
+      '🙆','💁','🙋','🧏','🙇','🤦','🤷','👮','🕵️','💂','👷','🤴','👸','👳','👲','🧕',
+      '👨‍🚀','👩‍🚀','👨‍🔬','👩‍🔬','👨‍💻','👩‍💻','👨‍🎤','👩‍🎤','🧑‍🎓','🧙','🧚','🧛','🧜','🧝','🦸','🦹',
+      '🤖','👯','🧑‍🤝‍🧑','👪','💑','💏',
+    ],
+  },
+  {
+    id: 'nature', name: '动物与自然', icon: '🐱', keywords: '动物 猫 狗 花 树 植物 自然 天气 太阳 月亮 星 彩虹 animal nature cat dog flower',
+    items: [
+      '🐵','🐒','🦍','🦧','🐶','🐕','🦮','🐩','🐺','🦊','🦁','🐯','🐅','🐆','🐈','🐈‍⬛',
+      '🐱','🐭','🐹','🐰','🦇','🐻','🐻‍❄️','🐨','🐼','🥔','🐽','🐗','🐴','🦄','🐝','🐛',
+      '🦋','🐌','🐞','🐜','🪰','🪲','🪳','🕷️','🕸️','🐢','🐍','🦎','🦖','🦕','🐙','🦑',
+      '🦐','🦞','🦀','🐡','🐠','🐟','🐬','🐳','🐋','🦈','🐊','🐅','🦭','🐧','🐦','🐤',
+      '🐣','🐥','🦆','🦅','🦉','🦇','🐔','🐓','🪿','🕊️','🦜','🦩','🦚','🦢','🦤','🐸',
+      '🐲','🐉','🌵','🎄','🌲','🌳','🌴','🌱','🌿','☘️','🍀','🎋','🎍','🪴','🌾','🌻',
+      '🌼','🌸','💐','🌷','🌹','🥀','🌺','🌴','🍁','🍂','🍃','🍄','🌰','🌞','🌝','🌛',
+      '🌜','🌚','🌕','🌖','🌗','🌘','🌑','🌒','🌓','🌔','🌙','⭐','🌟','✨','⚡','☄️',
+      '💥','🔥','🌈','☀️','⛅','☁️','🌧️','⛈️','🌩️','🌨️','❄️','☃️','⛄','🌬️','💧','🌊',
+    ],
+  },
+  {
+    id: 'food', name: '食物与饮料', icon: '🍔', keywords: '吃 食物 水果 蔬菜 饮料 咖啡 茶 蛋糕 酒 food drink fruit coffee',
+    items: [
+      '🍎','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🫐','🍈','🍒','🍑','🥭','🍍','🥥','🥝',
+      '🍅','🍆','🥑','🥦','🥬','🥒','🌶️','🫑','🌽','🥕','🧄','🧅','🥔','🍠','🥐','🥯',
+      '🍞','🍖','🍗','🥩','🥓','🍔','🍟','🍕','🌭','🥪','🌮','🌯','🥙','🧆','🥚','🍳',
+      '🥘','🍲','🥣','🥗','🍿','🧈','🧂','🥫','🍱','🍘','🍙','🍚','🍛','🍜','🍝','🍠',
+      '🍢','🍣','🍤','🍥','🥮','🍡','🥟','🥠','🥡','🍦','🍧','🍨','🍩','🍪','🎂','🍰',
+      '🧁','🥧','🍫','🍬','🍭','🍮','🍯','☕','🍵','🧃','🥤','🧋','🍶','🍺','🍻','🥂',
+      '🍷','🥃','🍸','🍹','🧉','🍾','🥄','🍴','🥢','🔪','🍽️','🧂',
+    ],
+  },
+  {
+    id: 'travel', name: '旅行与地点', icon: '✈️', keywords: '旅行 交通 车 飞机 地点 建筑 城市 地图 家 办公室 travel places car plane',
+    items: [
+      '🗺️','🗾','🧭','🏔️','⛰️','🌋','🗻','🏕️','🏖️','🏜️','🏝️','🏞️','🏟️','🏛️','🏗️','🧱',
+      '🏘️','🏚️','🏠','🏡','🏢','🏣','🏤','🏥','🏦','🏨','🏩','🏪','🏫','🏬','🏭','🏯',
+      '🏰','💒','🗼','🗽','⛪','🕌','🕍','⛩️','🕋','⛲','⛺','🌁','🌃','🏙️','🌄','🌅',
+      '🌆','🌇','🌉','♨️','🎠','🎡','🎢','🚂','🚃','🚄','🚅','🚆','🚇','🚈','🚉','🚊',
+      '🚝','🚞','🚋','🚌','🚍','🚎','🚐','🚑','🚒','🚓','🚔','🚕','🚖','🚗','🚘','🚙',
+      '🛻','🚚','🚛','🚜','🏍️','🛵','🦽','🦼','🛴','🚲','🛺','🚨','🚔','🚁','🛩️','✈️',
+      '🛫','🛬','🛰️','🚀','🛸','⛵','🛶','🚤','🛥️','🛳️','⛴️','🚢','⚓','🪝','🗼','🕰️',
+      '⌚','⏰','⏱️','⏲️','🕐','🌍','🌎','🌏','🌐',
+    ],
+  },
+  {
+    id: 'activities', name: '活动与娱乐', icon: '🎉', keywords: '庆祝 派对 运动 游戏 音乐 奖牌 生日 礼物 party sport game music gift',
+    items: [
+      '🎉','🎊','🎈','🎁','🎗️','🎟️','🎫','🎖️','🏆','🏅','🥇','🥈','🥉','⚽','⚾','🥎',
+      '🏀','🏐','🏈','🏉','🎾','🥏','🎳','🏏','🏑','🏒','🥍','🏓','🏸','🥊','🥋','🥅',
+      '⛳','⛸️','🎣','🤿','🎽','🎿','🛷','🥌','🎯','🪀','🪁','🎱','🔮','🪄','🎮','🕹️',
+      '🎰','🎲','🧩','♟️','🎭','🖼️','🎨','🧵','🪡','🧶','🎤','🎧','🎼','🎹','🥁','🎷',
+      '🎺','🎸','🪕','🎻','🎬','🎪','🤹','🧑‍🎤','🎨','🪅','🪆',
+    ],
+  },
+  {
+    id: 'objects', name: '物品与办公', icon: '💻', keywords: '电脑 手机 书 笔 工具 钱 邮件 锁 灯 办公室 computer book pen tool money',
+    items: [
+      '👕','👖','👔','👗','👘','🥻','🩴','🥿','👠','👡','👢','👑','👒','🎩','🧢','⛑️',
+      '📿','💄','💍','💼','👜','👝','🎒','👓','🕶️','🥽','🥼','🦺','☂️','🪭','🗡️','⚔️',
+      '🔫','🪃','🏹','🛡️','🪚','🔧','🪛','🔨','⚒️','🛠️','⛏️','🔩','⚙️','🧰','🧲','🪜',
+      '⚗️','🧪','🧫','🧬','🔬','🔭','📡','💉','🩸','💊','🩹','🩺','🚪','🪑','🛏️','🛋️',
+      '🚽','🚿','🛁','🧴','🧷','🧹','🧺','🧻','🪣','🧼','🪒','🧽','🧯','🛒','📱','☎️',
+      '📞','📟','📠','🔋','🔌','💻','🖥️','🖨️','⌨️','🖱️','🖲️','💽','💾','💿','📀','🧮',
+      '🎥','🎞️','📽️','📷','📸','📹','🔍','🔎','🕯️','💡','🔦','🏮','🪔','📔','📕','📗',
+      '📘','📙','📚','📖','🔖','🧷','📄','📃','📜','📄','📰','🗞️','📑','🔗','📎','🖇️',
+      '📊','📈','📉','🗂️','🗃️','🗄️','🗑️','🔒','🔓','🔏','🔐','🔑','🗝️','🔨','🪓','⛏️',
+      '✂️','🖊️','🖋️','✒️','🖌️','🖍️','📝','✏️','📁','📂','💰','💳','💎','⚖️','🧳','⌛',
+      '⏳','📅','📆','📇','📋','📌','📍','📎','✉️','📧','📨','📩','📤','📥','📦','📫',
+      '📪','📬','📭','📮','🗳️','✏️','📝','💼','📓','📒','📕','📗',
+    ],
+  },
+  {
+    id: 'symbols', name: '符号与标记', icon: '✅', keywords: '符号 标记 箭头 勾 叉 警告 数字 数学 心 星 symbol arrow check warning',
+    items: [
+      '✅','☑️','✔️','❌','❎','⚠️','❗','❓','❔','❕','‼️','⁉️','🔴','🟠','🟡','🟢',
+      '🔵','🟣','🟤','⚫','⚪','🟥','🟧','🟨','🟩','🟦','🟪','🟫','⬛','⬜','🔶',
+      '🔷','🔸','🔹','🔺','🔻','💠','🔘','🔳','🔲','⬅️','⬆️','⬇️','➡️','↗️','↘️','↙️',
+      '↖️','↕️','↔️','🔄','🔃','🔀','🔁','🔂','▶️','⏸️','⏯️','⏹️','⏺️','⏭️','⏮️','⏩',
+      '⏪','⏫','⏬','➕','➖','➗','✖️','🟰','∞','💲','💱','💹','©️','®️','™️','㊗️',
+      '㊙️','🈺','🈶','🈚','🈯','🈳','🈵','🔞','☢️','☣️','⚜️','♻️','⚧️','✳️','✴️','❇️',
+      '※','‼️','⁉️','🔱','⚜️','🕉️','✡️','☸️','☯️','✝️','☪️','🪬','♈','♉','♊','♋',
+      '♌','♍','♎','♏','♐','♑','♒','♓','⛎','🔀','0️⃣','1️⃣','2️⃣','3️⃣','4️⃣','5️⃣',
+      '6️⃣','7️⃣','8️⃣','9️⃣','🔟','#️⃣','*️⃣','💯','🆗','🆕','🆙','🆒','🆓','🆎','🅰️',
+      '🅱️','🅾️','🅿️','🛑','⛔','🚫','🚳','🚭','🚯','🚱','🚷','📵','🔞','☝️',
+    ],
+  },
+  {
+    id: 'flags', name: '旗帜', icon: '🏁', keywords: '旗帜 终点 标记 flag',
+    items: ['🏁','🚩','🎌','🏴','🏳️','🏳️‍🌈','🏳️‍⚧️','🏴‍☠️','🇨🇳','🇺🇸','🇯🇵','🇬🇧','🇫🇷','🇩🇪','🇰🇷','🇨🇦'],
+  },
 ];
+
+// 常用中文检索词，配合分类关键词支持中英文搜索
+const EMOJI_LABELS = {
+  '😀': '笑 开心 咧嘴', '😃': '笑 开心 大眼', '😄': '笑 开心', '😁': '笑 露齿', '😂': '笑 哭 泪',
+  '🤣': '笑 打滚', '😊': '笑 害羞 温柔', '😍': '爱 花痴', '🥰': '爱 喜欢', '😎': '酷 墨镜',
+  '🤔': '思考 想', '😅': '汗 尴尬', '😭': '哭 难过', '😱': '惊 尖叫', '😡': '生气 愤怒',
+  '🥳': '庆祝 派对', '🤝': '握手 合作', '👍': '赞 好 大拇指', '👎': '踩 差 大拇指',
+  '👏': '鼓掌 拍手', '🙌': '举手 欢呼', '🙏': '谢谢 祈祷 拜托', '💪': '加油 力量 肌肉',
+  '👀': '看 眼睛', '🎉': '庆祝 礼花', '🔥': '火 热门', '✨': '闪亮 星光', '⭐': '星 收藏',
+  '❤️': '红心 爱', '💯': '满分 100', '💡': '想法 灯泡 灵感', '✅': '完成 对勾 正确',
+  '❌': '错误 叉 取消', '⚠️': '警告 注意', '🚀': '火箭 发布 上线', '📌': '图钉 置顶',
+  '📝': '记录 笔记 写', '📚': '书 学习', '💻': '电脑 笔记本 代码', '🛠️': '工具 维修',
+  '☕': '咖啡 休息', '🍀': '四叶草 幸运', '🐱': '猫', '🐶': '狗', '🌹': '玫瑰 花',
+  '🌈': '彩虹', '☀️': '太阳 晴', '🌙': '月亮', '🍎': '苹果', '🍔': '汉堡',
+  '🍕': '披萨', '🎂': '生日 蛋糕', '✈️': '飞机 旅行', '🏠': '家 房子', '🏆': '奖杯 冠军',
+  '🎁': '礼物', '🎮': '游戏', '🎵': '音乐', '📷': '相机 拍照', '🔒': '锁 安全',
+  '🔑': '钥匙', '💰': '钱 金钱', '📧': '邮件', '📅': '日历 日期', '⏰': '闹钟 时间',
+  '🏁': '终点 旗帜', '🇨🇳': '中国 国旗',
+};
+
+const ALL_EMOJIS = EMOJI_CATEGORIES.flatMap((c) => c.items);
+
+function insertEmoji(em) {
+  const s = editor.selectionStart;
+  const e = editor.selectionEnd;
+  insertTextAt(s, e, em, em.length, em.length);
+}
+
 function openEmojiMenu(btn) {
   openDropdown(btn, [{
     custom: () => {
+      const panel = document.createElement('div');
+      panel.className = 'emoji-panel';
+
+      const search = document.createElement('input');
+      search.type = 'search';
+      search.className = 'emoji-search';
+      search.placeholder = '搜索表情（如：笑、心、火箭、食物）';
+      search.spellcheck = false;
+      panel.appendChild(search);
+
+      const tabs = document.createElement('div');
+      tabs.className = 'emoji-tabs';
+      let activeCat = 'all';
+      const tabButtons = [];
+      const addTab = (id, icon, name) => {
+        const t = document.createElement('button');
+        t.type = 'button';
+        t.className = 'emoji-tab' + (id === activeCat ? ' active' : '');
+        t.textContent = `${icon} ${name}`;
+        t.title = name;
+        t.addEventListener('click', () => {
+          activeCat = id;
+          tabButtons.forEach((b) => b.classList.toggle('active', b === t));
+          renderGrid();
+        });
+        tabButtons.push(t);
+        tabs.appendChild(t);
+      };
+      addTab('all', '✨', '全部');
+      for (const c of EMOJI_CATEGORIES) addTab(c.id, c.icon, c.name);
+      panel.appendChild(tabs);
+
       const grid = document.createElement('div');
       grid.className = 'emoji-grid';
-      for (const em of EMOJIS) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'emoji-item';
-        b.textContent = em;
-        b.title = em;
-        b.addEventListener('click', () => {
-          closeMenu();
-          const s = editor.selectionStart;
-          const e = editor.selectionEnd;
-          insertTextAt(s, e, em, em.length, em.length);
-        });
-        grid.appendChild(b);
-      }
-      return grid;
+      panel.appendChild(grid);
+
+      const foot = document.createElement('div');
+      foot.className = 'emoji-foot';
+      panel.appendChild(foot);
+
+      const renderGrid = () => {
+        const q = search.value.trim().toLowerCase();
+        let list = [];
+        if (q) {
+          const seen = new Set();
+          for (const c of EMOJI_CATEGORIES) {
+            const catHit = `${c.name} ${c.keywords}`.toLowerCase().includes(q);
+            for (const em of c.items) {
+              if (seen.has(em)) continue;
+              const hit = catHit || `${em} ${EMOJI_LABELS[em] || ''}`.toLowerCase().includes(q);
+              if (hit) { seen.add(em); list.push(em); }
+            }
+          }
+        } else {
+          const cat = EMOJI_CATEGORIES.find((c) => c.id === activeCat);
+          list = cat ? [...new Set(cat.items)] : [...new Set(ALL_EMOJIS)];
+        }
+        grid.replaceChildren();
+        for (const em of list) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'emoji-item';
+          b.textContent = em;
+          b.title = EMOJI_LABELS[em] ? `${em} ${EMOJI_LABELS[em]}` : em;
+          b.addEventListener('click', () => { closeMenu(); insertEmoji(em); });
+          grid.appendChild(b);
+        }
+        foot.textContent = `共 ${list.length} 个表情（Unicode Emoji 分类 · 离线原生字形）`;
+      };
+      search.addEventListener('input', renderGrid);
+      renderGrid();
+      return panel;
     },
   }]);
 }
