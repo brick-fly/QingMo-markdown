@@ -436,18 +436,20 @@ async function run() {
     const discardRes = await T.closeTab(dirtyId, 'discard');
     const otherStillDirty = T.state.tabs.some(t => t.id !== dirtyId && t.dirty);
 
-    // 关闭全部标签 -> 自动补 1 个空白标签且不退出应用
+    // 关闭全部标签 -> 标签栏真正清空、显示首页且不退出应用
     for (const id of T.state.tabs.map(t => t.id)) {
       await T.closeTab(id, 'discard');
     }
     return {
       bCleanClosed, cancelRes, afterCancelStillThere, discardRes, otherStillDirty,
       finalCount: T.state.tabs.length,
+      homeVisible: !document.getElementById('home-view').classList.contains('hidden'),
+      workspaceHidden: document.getElementById('workspace').classList.contains('hidden'),
       finalBlank: T.editor.value === '' && !T.state.dirty,
     };
   `);
-  check('多标签：脏标签按单个标签确认（取消/不保存互不影响），关闭最后一个标签不退出窗口',
-    mtClose.bCleanClosed === true && mtClose.cancelRes === false && mtClose.afterCancelStillThere && mtClose.discardRes === true && mtClose.otherStillDirty && mtClose.finalCount === 1 && mtClose.finalBlank && nativeMsgBoxCount === 0,
+  check('多标签：脏标签按单个标签确认（取消/不保存互不影响），关闭最后一个标签真正清空并显示首页',
+    mtClose.bCleanClosed === true && mtClose.cancelRes === false && mtClose.afterCancelStillThere && mtClose.discardRes === true && mtClose.otherStillDirty && mtClose.finalCount === 0 && mtClose.homeVisible && mtClose.workspaceHidden && mtClose.finalBlank && nativeMsgBoxCount === 0,
     { ...mtClose, nativeMsgBoxCount });
 
   // D. 关闭窗口流程：逐个处理脏标签，任一取消即中止；全部处理后才触发真正关闭
@@ -481,7 +483,7 @@ async function run() {
   // E. 多标签恢复草稿（v2 格式包含全部脏标签）
   const mtRecovery = await js(`
     const T = window.__qmTest;
-    while (T.state.tabs.length > 1) await T.closeTab(T.state.tabs[T.state.tabs.length - 1].id, 'discard');
+    for (const id of T.state.tabs.map(t => t.id)) await T.closeTab(id, 'discard');
     T.newDocument();
     T.editor.value = '草稿一未保存';
     T.editor.dispatchEvent(new Event('input'));
@@ -690,6 +692,40 @@ async function run() {
     sideBar.wsLeft >= sideBar.sideLeft + sideBar.sideWidth - 1 &&
     sideBar.count === 7 && sideBar.strictlyVertical && sideBar.topbarBtns === 0 &&
     sideBar.menuRight && sideBar.themeLabel === '主题', sideBar);
+
+  // K. 去掉左上角 logo；关闭最后一个标签真正删除，首页展示 Markdown 常用命令，且未命名序号不递增
+  const homeState = await js(`
+    const T = window.__qmTest;
+    const hasBrand = !!document.querySelector('.brand, .brand-mark, .brand-name');
+    for (const id of T.state.tabs.map(t => t.id)) await T.closeTab(id, 'discard');
+    const afterCloseCount = T.state.tabs.length;
+    const homeVisible = !document.getElementById('home-view').classList.contains('hidden');
+    const homeHtml = document.getElementById('home-content').innerHTML;
+    const homeText = document.getElementById('home-content').textContent;
+    const hasSyntax = homeHtml.includes('<table>') && homeHtml.includes('<pre>') &&
+      ['标题', '粗体', '高亮', '任务', '表格', '公式', 'mermaid', 'Ctrl + S'].every(k => homeText.includes(k));
+    // 点 × 多次不应产生新标签或让「未命名」数值上涨
+    const closeBtn = document.querySelector('#tab-list .tab-close');
+    if (closeBtn) closeBtn.click();
+    await new Promise(r => setTimeout(r, 80));
+    const afterExtraClick = T.state.tabs.map(t => t.untitledLabel);
+    // 从首页新建文档：序号重新从「未命名」开始
+    document.getElementById('home-new-btn').click();
+    const newLabel = T.state.tabs[0]?.untitledLabel;
+    return { hasBrand, afterCloseCount, homeVisible, hasSyntax, afterExtraClick, newLabel, homeLen: homeText.length };
+  `);
+  check('去除左上角 logo；关闭最后一个标签真正删除、首页展示 MD 常用命令且未命名序号不再上涨',
+    !homeState.hasBrand && homeState.afterCloseCount === 0 && homeState.homeVisible && homeState.hasSyntax &&
+    homeState.afterExtraClick.length === 0 && homeState.newLabel === '未命名', homeState);
+
+  // 首页（MD 常用命令）截图目检
+  await js(`
+    const T = window.__qmTest;
+    for (const id of T.state.tabs.map(t => t.id)) await T.closeTab(id, 'discard');
+    return true;
+  `);
+  await sleep(250);
+  fs.writeFileSync(path.join(ARTIFACTS, 'screenshot-home.png'), (await win.capturePage()).toPNG());
 
   // 关于弹窗截图目检
   await js(`await window.__qmTest.openAboutDialog(); return true;`);

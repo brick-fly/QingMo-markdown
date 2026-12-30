@@ -64,6 +64,91 @@ graph TD
 [^1]: 这是一段脚注说明，正文中的上标编号可点击跳转。
 `;
 
+// 无标签时的首页：Markdown 常用操作命令速查
+const HOME_MD = `# Markdown 常用操作命令
+
+当前没有打开的文档。点击标签栏的 **+** 新建空白文档，或将 \`.md\` 文件拖入窗口。
+
+## 一、文字格式
+
+| 效果 | 写法 |
+| --- | --- |
+| 标题 | \`# 一级\` \`## 二级\` \`### 三级\` \`#### 四级\` |
+| 粗体 / 斜体 / 删除线 | \`**粗体**\` \`*斜体*\` \`~~删除线~~\` |
+| 高亮 | \`==高亮文字==\` |
+| 行内代码 | 用一对反引号包住代码，如 \`\`const a = 1\`\` |
+| 链接 / 图片 | \`[文字](https://...)\` \`![说明](图片路径)\` |
+
+## 二、列表、任务与引用
+
+\`\`\`markdown
+- 无序列表
+- 另一项
+  1. 有序子列表
+
+- [ ] 待办任务
+- [x] 已完成
+
+> 多行引用：每一行以 > 开头
+
+> [!TIP]
+> 提示框：首行写 [!NOTE] / [!TIP] / [!WARNING] / [!DANGER]
+\`\`\`
+
+## 三、表格、分割线与目录
+
+\`\`\`markdown
+| 列一 | 列二 | 列三 |
+| :--- | :---: | ---: |
+| 左对齐 | 居中 | 右对齐 |
+
+---
+
+[TOC]
+\`\`\`
+
+## 四、代码块、数学公式与 Mermaid 图表
+
+\`\`\`\`markdown
+\`\`\`python
+print("Hello, Markdown!")
+\`\`\`
+
+行内公式：$E = mc^2$
+
+块级公式：
+$$
+\\int_a^b f(x)\\,dx = F(b) - F(a)
+$$
+
+\`\`\`mermaid
+graph TD
+    A[开始] --> B[写作] --> C[保存]
+\`\`\`
+\`\`\`\`
+
+## 五、脚注
+
+\`\`\`markdown
+正文引用[^1]。
+
+[^1]: 脚注内容写在这里。
+\`\`\`
+
+## 六、常用快捷键
+
+| 操作 | 快捷键 |
+| --- | --- |
+| 新建标签 / 关闭标签 | \`Ctrl + N\` / \`Ctrl + W\` |
+| 打开 / 保存 / 另存为 | \`Ctrl + O\` / \`Ctrl + S\` / \`Ctrl + Shift + S\` |
+| 粗体 / 斜体 / 删除线 | \`Ctrl + B\` / \`Ctrl + I\` / \`Ctrl + D\` |
+| 查找 / 替换 | \`Ctrl + F\` / \`Ctrl + H\` |
+| 导出 HTML / PDF | \`Ctrl + E\` / \`Ctrl + Shift + P\` |
+| 浅色 / 深色主题 | \`Ctrl + Shift + L\` |
+| 编辑器 / 双栏 / 预览 | \`Ctrl + Alt + 1 / 2 / 3\` |
+| 字号增大 / 减小 / 恢复 | \`Ctrl + =\` / \`Ctrl + -\` / \`Ctrl + 0\` |
+`;
+
 const state = {
   // 多标签列表；每个标签独立保存 filePath/content/savedContent/dirty/光标/滚动位置
   tabs: [],
@@ -148,9 +233,10 @@ function updateStatusUI() {
   } else {
     saveStatus.textContent = '就绪';
   }
-  docPathEl.textContent = state.filePath || '未命名文档（尚未保存到磁盘）';
+  docPathEl.textContent = state.tabs.length ? (state.filePath || '未命名文档（尚未保存到磁盘）') : '无打开的文档';
   docPathEl.title = state.filePath || '';
-  window.qm.setDirty(state.dirty, docTitle() + (state.filePath ? '' : '.md'), anyTabDirty());
+  const winTitle = state.tabs.length ? (docTitle() + (state.filePath ? '' : '.md')) : '青墨 Markdown';
+  window.qm.setDirty(state.dirty, winTitle, anyTabDirty());
 }
 
 function updateCounts() {
@@ -508,7 +594,14 @@ function findTabByPath(fp) {
 }
 
 function nextUntitledLabel() {
-  state.untitledSeq += 1;
+  // 按当前未命名标签实际占用的最大序号续编，关闭后不会出现「未命名 4 → 5」的无意义递增
+  let max = 0;
+  for (const t of state.tabs) {
+    if (t.filePath) continue;
+    const m = (t.untitledLabel || '未命名').match(/^未命名(?: (\d+))?$/);
+    if (m) max = Math.max(max, m[1] ? Number(m[1]) : 1);
+  }
+  state.untitledSeq = max + 1;
   return state.untitledSeq === 1 ? '未命名' : `未命名 ${state.untitledSeq}`;
 }
 
@@ -597,6 +690,26 @@ function renderTabBar() {
   list.replaceChildren(frag);
   const activeEl = list.querySelector('.tab-item.active');
   if (activeEl) activeEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  syncHomeVisibility();
+}
+
+// 没有标签时显示首页（Markdown 常用操作命令），隐藏编辑器/预览工作区
+function syncHomeVisibility() {
+  const empty = state.tabs.length === 0;
+  $('home-view').classList.toggle('hidden', !empty);
+  $('workspace').classList.toggle('hidden', empty);
+  if (empty) {
+    state.activeTabId = null;
+    state.filePath = null;
+    state.savedContent = '';
+    state.dirty = false;
+    state.lastSavedAt = null;
+    editor.value = '';
+    $('home-content').innerHTML = renderMarkdown(HOME_MD);
+    updateStatusUI();
+    updateCounts();
+    scheduleLineNumbers();
+  }
 }
 
 function updateTabBarItemDom(tab) {
@@ -817,8 +930,9 @@ async function closeTab(tabId, choiceOverride) {
   state.tabs.splice(curIdx, 1);
 
   if (!state.tabs.length) {
-    // 关闭最后一个标签时保留窗口，补一个空白标签
-    createTab({ filePath: null, content: '', savedContent: '', dirty: false });
+    // 关闭最后一个标签：真正清空标签栏，显示常用命令首页（不自动补标签、不递增未命名序号）
+    state.untitledSeq = 0;
+    renderTabBar();
   } else if (wasActive) {
     state.activeTabId = null;
     applyTabToView(state.tabs[Math.min(curIdx, state.tabs.length - 1)]);
@@ -1468,6 +1582,8 @@ function bindEvents() {
 
   // 标签栏右侧 + 与空白处双击新建
   $('new-tab-btn').addEventListener('click', () => newDocument());
+  $('home-new-btn').addEventListener('click', () => newDocument());
+  $('home-open-btn').addEventListener('click', () => openViaDialog());
   $('tabbar').addEventListener('dblclick', (e) => { if (!e.target.closest('.tab-item')) newDocument(); });
   window.addEventListener('auxclick', (e) => { if (e.button === 1) e.preventDefault(); });
 

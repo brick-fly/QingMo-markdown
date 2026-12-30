@@ -99,9 +99,6 @@ button { font-family: inherit; }
 .right-group { flex-shrink: 0; }
 .btn-row { display: flex; align-items: center; gap: 2px; }
 
-.brand { display: flex; align-items: center; gap: 6px; padding-right: 4px; color: var(--accent); }
-.brand-name { font-size: 15px; font-weight: 600; letter-spacing: 1.5px; color: var(--text); }
-
 .tb-sep { width: 1px; height: 18px; background: var(--border); margin: 0 5px; flex-shrink: 0; }
 
 .tb-btn {
@@ -360,6 +357,33 @@ button { font-family: inherit; }
   display: flex;
   position: relative;
   overflow: hidden;
+}
+
+/* ===== 无标签时的首页：Markdown 常用操作命令 ===== */
+.home-view {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  overflow: hidden;
+}
+.home-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-toolbar);
+  flex-shrink: 0;
+}
+.home-hint { flex: 1; color: var(--text-muted); font-size: 12.5px; }
+.home-scroll { flex: 1; overflow-y: auto; }
+.home-content {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 28px 36px 80px;
 }
 
 .outline-sidebar {

@@ -11,17 +11,6 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="tb-group brand-group">
-      <div class="brand" title="青墨 Markdown">
-        <svg class="brand-mark" viewBox="0 0 28 28" width="22" height="22" aria-hidden="true">
-          <rect x="1.5" y="1.5" width="25" height="25" rx="6" fill="currentColor" />
-          <path d="M9 18.5L18.8 8.7c.5-.5 1.4-.5 1.9 0l.6.6c.5.5.5 1.4 0 1.9L11.5 20.8l-3.6.9z" fill="none" stroke="var(--bg-panel)" stroke-width="1.7" stroke-linejoin="round"/>
-          <path d="M16.5 11l2.5 2.5" stroke="var(--bg-panel)" stroke-width="1.5" stroke-linecap="round"/>
-        </svg>
-        <span class="brand-name">青墨</span>
-      </div>
-    </div>
-
     <div class="tb-group format-group" id="toolbar-format"></div>
 
     <div class="tb-group right-group">
@@ -40,6 +29,17 @@
       <div class="side-sep"></div>
       <div id="toolbar-right-util" class="side-group"></div>
     </aside>
+
+    <section id="home-view" class="home-view hidden" aria-label="Markdown 常用操作命令">
+      <div class="home-actions">
+        <span class="home-hint">当前没有打开的文档 · 以下是 Markdown 常用操作命令</span>
+        <button id="home-new-btn" class="mini-btn" type="button">新建空白文档</button>
+        <button id="home-open-btn" class="mini-btn" type="button">打开本地文件</button>
+      </div>
+      <div class="home-scroll">
+        <article id="home-content" class="markdown-body home-content"></article>
+      </div>
+    </section>
 
     <main id="workspace" class="workspace" data-view-mode="split">
     <aside id="outline-sidebar" class="outline-sidebar hidden">

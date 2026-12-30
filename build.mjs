@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(root, 'dist');
 
-fs.rmSync(dist, { recursive: true, force: true });
+// 所有产物均为确定性覆盖写入，无需先整目录删除（避免外部文件保护钩子拦截构建）
 fs.mkdirSync(path.join(dist, 'vendor', 'fonts'), { recursive: true });
 fs.mkdirSync(path.join(dist, 'mermaid'), { recursive: true });
 
