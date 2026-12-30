@@ -391,10 +391,13 @@ button { font-family: inherit; }
   overflow: hidden;
 }
 .home-scroll { flex: 1; overflow-y: auto; }
-.home-content {
-  max-width: 960px;
+/* 首页正文块整体水平居中，内部文字保持左对齐（ID 选择器覆盖 .markdown-body 的满宽规则） */
+#home-content {
+  width: 100%;
+  max-width: 900px;
   margin: 0 auto;
-  padding: 28px 36px 80px;
+  padding: 32px 36px 80px;
+  text-align: left;
 }
 
 .outline-sidebar {

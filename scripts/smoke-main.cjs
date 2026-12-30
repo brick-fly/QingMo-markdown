@@ -710,14 +710,26 @@ async function run() {
     if (closeBtn) closeBtn.click();
     await new Promise(r => setTimeout(r, 80));
     const afterExtraClick = T.state.tabs.map(t => t.untitledLabel);
+    // 首页可见时测量内容块居中与左对齐
+    const hc = document.getElementById('home-content');
+    const hcr = hc.getBoundingClientRect();
+    const sr = document.querySelector('.home-scroll');
+    const srLeft = sr.getBoundingClientRect().left;
+    // 用滚动容器的 clientWidth 作为可用宽度，排除垂直滚动条占位
+    const availWidth = sr.clientWidth;
+    const centerDiff = Math.round(2 * (hcr.left - srLeft) + hcr.width - availWidth);
+    const textAlign = getComputedStyle(hc).textAlign;
     // 新建文档：序号重新从「未命名」开始
     T.newDocument();
     const newLabel = T.state.tabs[0]?.untitledLabel;
-    return { hasBrand, afterCloseCount, homeVisible, hasSyntax, afterExtraClick, newLabel, homeLen: homeText.length };
+    return { hasBrand, afterCloseCount, homeVisible, hasSyntax, afterExtraClick, newLabel, homeLen: homeText.length,
+      centerDiff, textAlign, contentWidth: Math.round(hcr.width), viewWidth: availWidth };
   `);
-  check('去除左上角 logo；关闭最后一个标签真正删除、首页展示 MD 常用命令且未命名序号不再上涨',
+  check('去除左上角 logo；关闭最后一个标签真正删除、首页展示 MD 常用命令且内容居中左对齐、未命名序号不再上涨',
     !homeState.hasBrand && homeState.afterCloseCount === 0 && homeState.homeVisible && homeState.hasSyntax &&
-    homeState.afterExtraClick.length === 0 && homeState.newLabel === '未命名', homeState);
+    homeState.afterExtraClick.length === 0 && homeState.newLabel === '未命名' &&
+    Math.abs(homeState.centerDiff) <= 2 && homeState.textAlign === 'left' && homeState.contentWidth < homeState.viewWidth,
+    homeState);
 
   // L. 工具条 8 组共 34 项，补齐表情/颜色/锚点/折叠/时间/对齐/PlantUML 等动作
   const toolbarFull = await js(`
