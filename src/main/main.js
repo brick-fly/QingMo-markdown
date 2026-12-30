@@ -313,9 +313,17 @@ function rebuildMenu() {
         { type: 'separator' },
         {
           // 仅在用户主动点击时，用系统默认文本查看器打开随包许可证文件，不导出任何副本
+          // 打包后 asar 内是虚拟路径，shell.openPath 无法打开；extraResources 将其释放为真实文件
           label: '查看第三方许可证全文',
           click: async () => {
-            const src = path.join(APP_ROOT, 'THIRD_PARTY_LICENSES.txt');
+            const candidates = [];
+            if (app.isPackaged) candidates.push(path.join(process.resourcesPath, 'THIRD_PARTY_LICENSES.txt'));
+            candidates.push(path.join(APP_ROOT, 'THIRD_PARTY_LICENSES.txt'));
+            const src = candidates.find((p) => fs.existsSync(p));
+            if (!src) {
+              dialog.showErrorBox('打开失败', '未找到随包许可证文件 THIRD_PARTY_LICENSES.txt');
+              return;
+            }
             const errMsg = await shell.openPath(src);
             if (errMsg) dialog.showErrorBox('打开失败', errMsg);
           },

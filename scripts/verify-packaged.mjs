@@ -153,9 +153,18 @@ try {
     aboutInfo.version === '1.0.0' && aboutInfo.closed, aboutInfo);
 
   // 核对 asar 内无多余 node_modules，保证安装包精简
-  const asarPath = path.join(path.dirname(exePath), 'resources', 'app.asar');
+  const resourcesDir = path.join(path.dirname(exePath), 'resources');
+  const asarPath = path.join(resourcesDir, 'app.asar');
   const asarSizeMB = (fs.statSync(asarPath).size / 1024 / 1024).toFixed(2);
   check('app.asar 体积精简（不含开发依赖 node_modules）', fs.statSync(asarPath).size < 12 * 1024 * 1024, asarSizeMB + ' MB');
+
+  // 许可证必须在真实磁盘 resources/ 下，否则 shell.openPath 打不开 asar 虚拟路径
+  const licensePath = path.join(resourcesDir, 'THIRD_PARTY_LICENSES.txt');
+  const licenseExists = fs.existsSync(licensePath) && fs.statSync(licensePath).isFile();
+  const licenseText = licenseExists ? fs.readFileSync(licensePath, 'utf8') : '';
+  check('第三方许可证全文位于真实 resources 目录（可被系统文本查看器打开）',
+    licenseExists && licenseText.length > 10000 && ['marked@', 'mermaid@', 'katex@'].every((k) => licenseText.includes(k)),
+    { exists: licenseExists, bytes: licenseExists ? fs.statSync(licensePath).size : 0 });
 
   try { ws.send(JSON.stringify({ id: ++msgId, method: 'Browser.close', params: {} })); } catch { /* ignore */ }
   await sleep(1500);
