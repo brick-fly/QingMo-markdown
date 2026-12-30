@@ -67,7 +67,7 @@ graph TD
 // 无标签时的首页：Markdown 常用操作命令速查
 const HOME_MD = `# Markdown 常用操作命令
 
-当前没有打开的文档。点击标签栏的 **+** 新建空白文档，或将 \`.md\` 文件拖入窗口。
+当前没有打开的文档。点击左侧竖栏的 **新建**，或将 \`.md\` 文件拖入窗口。
 
 ## 一、文字格式
 
@@ -652,6 +652,8 @@ function applyTabToView(tab, { resetScroll = false } = {}) {
 function renderTabBar() {
   const list = $('tab-list');
   if (!list) return;
+  // 没有标签时连标签栏整行一起隐藏，不留空白行
+  $('tabbar').classList.toggle('hidden', state.tabs.length === 0);
   const frag = document.createDocumentFragment();
   for (const tab of state.tabs) {
     const el = document.createElement('div');
@@ -1199,6 +1201,18 @@ const ICONS = {
   moon: svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
   help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.8 2.8 0 0 1 5.5.7c0 1.8-2.7 2.3-2.7 3.8M12 17h.01"/>'),
   diagram: svg('<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><path d="M9 6h6M18 9v6"/>'),
+  brush: svg('<path d="m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/>'),
+  hr: svg('<line x1="4" y1="12" x2="20" y2="12"/>'),
+  lineBreak: svg('<polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>'),
+  alignLeft: svg('<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="14" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/>'),
+  alignCenter: svg('<line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>'),
+  alignRight: svg('<line x1="3" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="6" y1="18" x2="21" y2="18"/>'),
+  centerBlock: svg('<line x1="3" y1="5" x2="21" y2="5"/><rect x="7" y="9" width="10" height="10" rx="1"/>'),
+  details: svg('<polygon points="7 4 20 12 7 20 7 4"/>'),
+  palette: svg('<path d="M12 3a9 9 0 1 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15.5" cy="7.5" r="1"/>'),
+  mermaid: svg('<rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/><path d="M10 7h3a2 2 0 0 1 2 2v5"/>'),
+  plantuml: svg('<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/>'),
+  plus: svg('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>'),
 };
 
 function makeBtn(parent, opts) {
@@ -1240,8 +1254,83 @@ async function openAboutDialog() {
   if (!dlg.open) dlg.showModal();
 }
 
+// ---------- 扩展工具栏动作 ----------
+function insertHardBreak() {
+  const s = editor.selectionStart;
+  const e = editor.selectionEnd;
+  insertTextAt(s, e, '  \n', 3, 3);
+}
+
+function insertCurrentTime() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const s = editor.selectionStart;
+  const e = editor.selectionEnd;
+  insertTextAt(s, e, stamp, stamp.length, stamp.length);
+}
+
+const COLOR_SWATCHES = [
+  ['#c0392b', '红色'], ['#d35400', '橙色'], ['#b7950b', '黄色'], ['#1e8449', '绿色'],
+  ['#2471a3', '蓝色'], ['#5b4b8a', '靛色'], ['#7f8c8d', '灰色'], ['#1c1c1c', '黑色'],
+];
+function openColorMenu(btn) {
+  openDropdown(btn, [{
+    custom: () => {
+      const grid = document.createElement('div');
+      grid.className = 'color-grid';
+      for (const [hex, name] of COLOR_SWATCHES) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'color-swatch';
+        b.style.background = hex;
+        b.title = name;
+        b.addEventListener('click', () => {
+          closeMenu();
+          wrapSelection(`<font color="${hex}">`, '</font>', '彩色文字');
+        });
+        grid.appendChild(b);
+      }
+      return grid;
+    },
+  }]);
+}
+
+const EMOJIS = [
+  '😀', '😄', '😁', '😂', '😊', '😍', '🥰', '😎',
+  '🤔', '😅', '😭', '😱', '😡', '🥳', '🤝', '👍',
+  '👎', '👏', '🙌', '🙏', '💪', '👀', '🎉', '🔥',
+  '✨', '⭐', '❤️', '💯', '💡', '✅', '❌', '⚠️',
+  '🚀', '📌', '📝', '📚', '💻', '🛠️', '☕', '🍀',
+];
+function openEmojiMenu(btn) {
+  openDropdown(btn, [{
+    custom: () => {
+      const grid = document.createElement('div');
+      grid.className = 'emoji-grid';
+      for (const em of EMOJIS) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'emoji-item';
+        b.textContent = em;
+        b.title = em;
+        b.addEventListener('click', () => {
+          closeMenu();
+          const s = editor.selectionStart;
+          const e = editor.selectionEnd;
+          insertTextAt(s, e, em, em.length, em.length);
+        });
+        grid.appendChild(b);
+      }
+      return grid;
+    },
+  }]);
+}
+
 function buildToolbar() {
   const fileGroup = $('toolbar-file');
+  const newBtn = makeBtn(fileGroup, { side: true, icon: ICONS.plus, label: '新建', title: '新建标签页（保留当前文档）Ctrl+N', onClick: newDocument });
+  newBtn.classList.add('side-new');
   makeBtn(fileGroup, { side: true, icon: ICONS.folder, label: '打开', title: '打开本地 Markdown 文件到新标签页，可多选 (Ctrl+O)', onClick: openViaDialog });
   makeBtn(fileGroup, { side: true, icon: ICONS.save, label: '保存', title: '保存到磁盘 (Ctrl+S)，另存为 Ctrl+Shift+S', onClick: saveCurrent });
   const recentBtn = makeBtn(fileGroup, { side: true, icon: ICONS.clock, label: '最近', title: '最近打开的文件', onClick: (b) => openRecentMenu(b) });
@@ -1250,44 +1339,52 @@ function buildToolbar() {
   const sep = (p) => { const s = document.createElement('span'); s.className = 'tb-sep'; p.appendChild(s); };
 
   const fmt = $('toolbar-format');
-  const headingBtn = makeBtn(fmt, { label: '标题', caret: true, title: '设置段落标题级别', onClick: (b) => openDropdown(b, [
-    { label: '正文（移除标题）', action: () => setHeading(0) },
-    { label: '一级标题 H1', action: () => setHeading(1) },
-    { label: '二级标题 H2', action: () => setHeading(2) },
-    { label: '三级标题 H3', action: () => setHeading(3) },
-    { label: '四级标题 H4', action: () => setHeading(4) },
-  ]) });
-  headingBtn.id = 'btn-heading';
+  // 1. H1 - H6 标题
+  for (let lvl = 1; lvl <= 6; lvl++) {
+    makeBtn(fmt, { label: `H${lvl}`, title: `${lvl} 级标题`, onClick: () => setHeading(lvl) }).classList.add('fmt-text');
+  }
   sep(fmt);
-  makeBtn(fmt, { icon: ICONS.bold, title: '粗体 (Ctrl+B)', onClick: () => wrapSelection('**', '**', '粗体文字') });
-  makeBtn(fmt, { icon: ICONS.italic, title: '斜体 (Ctrl+I)', onClick: () => wrapSelection('*', '*', '斜体文字') });
-  makeBtn(fmt, { icon: ICONS.strike, title: '删除线 (Ctrl+D)', onClick: () => wrapSelection('~~', '~~', '删除线') });
-  makeBtn(fmt, { icon: ICONS.mark, title: '高亮标记', onClick: () => wrapSelection('==', '==', '高亮') });
+  // 2. 加粗、删除线、斜体、引用、高亮
+  makeBtn(fmt, { label: 'B', title: '加粗 (Ctrl+B)', onClick: () => wrapSelection('**', '**', '粗体文字') }).classList.add('fmt-glyph', 'glyph-bold');
+  makeBtn(fmt, { label: 'S', title: '删除线 (Ctrl+D)', onClick: () => wrapSelection('~~', '~~', '删除线') }).classList.add('fmt-glyph', 'glyph-strike');
+  makeBtn(fmt, { label: 'I', title: '斜体 (Ctrl+I)', onClick: () => wrapSelection('*', '*', '斜体文字') }).classList.add('fmt-glyph', 'glyph-italic');
+  makeBtn(fmt, { label: '66', title: '引用', onClick: () => toggleLinePrefix(/^>\s?/, '> ') }).classList.add('fmt-glyph', 'glyph-quote');
+  makeBtn(fmt, { icon: ICONS.brush, title: '高亮标记 (==文本==)', onClick: () => wrapSelection('==', '==', '高亮') });
+  sep(fmt);
+  // 3. 有序列表、无序列表、水平线、段落内换行
+  makeBtn(fmt, { icon: ICONS.ol, title: '有序列表', onClick: prefixOrdered });
+  makeBtn(fmt, { icon: ICONS.ul, title: '无序列表', onClick: () => toggleLinePrefix(/^\s*[-*+]\s+/, '- ') });
+  makeBtn(fmt, { icon: ICONS.hr, title: '水平线', onClick: () => insertBlock('---') });
+  makeBtn(fmt, { icon: ICONS.lineBreak, title: '段落内换行', onClick: insertHardBreak });
+  sep(fmt);
+  // 4. 段落居左、段落居中、段落居右、水平居中
+  makeBtn(fmt, { icon: ICONS.alignLeft, title: '段落居左', onClick: () => wrapSelection('<p align="left">', '</p>', '段落文字') });
+  makeBtn(fmt, { icon: ICONS.alignCenter, title: '段落居中', onClick: () => wrapSelection('<p align="center">', '</p>', '段落文字') });
+  makeBtn(fmt, { icon: ICONS.alignRight, title: '段落居右', onClick: () => wrapSelection('<p align="right">', '</p>', '段落文字') });
+  makeBtn(fmt, { icon: ICONS.centerBlock, title: '水平居中（块级）', onClick: () => wrapSelection('<div align="center">', '</div>', '居中内容') });
+  sep(fmt);
+  // 5. 行内代码、代码块、行内公式、整行公式
   makeBtn(fmt, { icon: ICONS.code, title: '行内代码 (Ctrl+`)', onClick: () => wrapSelection('`', '`', 'code') });
   makeBtn(fmt, { icon: ICONS.codeBlock, title: '代码块 (Ctrl+Shift+`)', onClick: () => insertBlock('```javascript\nconsole.log("hello");\n```', 14) });
+  makeBtn(fmt, { label: 'ƒ(x)', title: '行内公式 $…$', onClick: insertMathInline }).classList.add('fmt-glyph');
+  makeBtn(fmt, { label: 'Σ', title: '整行公式 $$…$$', onClick: insertMathBlock }).classList.add('fmt-glyph');
   sep(fmt);
-  makeBtn(fmt, { icon: ICONS.link, title: '插入链接 (Ctrl+K)', onClick: () => wrapSelection('[', '](https://)', '链接文字') });
-  makeBtn(fmt, { icon: ICONS.image, label: '图片', caret: true, title: '插入本地图片或图片链接', onClick: (b) => openDropdown(b, [
-    { label: '选择本地图片文件…', action: pickAndInsertImage },
-    { label: '粘贴图片链接…', action: () => wrapSelection('![', '](https://example.com/image.png)', '图片描述') },
-  ]) });
-  sep(fmt);
-  makeBtn(fmt, { icon: ICONS.ul, title: '无序列表', onClick: () => toggleLinePrefix(/^\s*[-*+]\s+/, '- ') });
-  makeBtn(fmt, { icon: ICONS.ol, title: '有序列表', onClick: prefixOrdered });
+  // 6. 超链接、锚点连接、任务列表、折叠区域、插入当前时间
+  makeBtn(fmt, { icon: ICONS.link, title: '超链接 (Ctrl+K)', onClick: () => wrapSelection('[', '](https://)', '链接文字') });
+  makeBtn(fmt, { label: '#', title: '锚点连接', onClick: () => wrapSelection('[', '](#anchor)', '锚点文字') }).classList.add('fmt-glyph');
   makeBtn(fmt, { icon: ICONS.task, title: '任务列表', onClick: () => toggleLinePrefix(/^\s*[-*+]\s+\[[ xX]\]\s+/, '- [ ] ') });
-  makeBtn(fmt, { icon: ICONS.quote, title: '引用块', onClick: () => toggleLinePrefix(/^>\s?/, '> ') });
-  makeBtn(fmt, { icon: ICONS.table, title: '插入表格', onClick: insertTableTemplate });
+  makeBtn(fmt, { icon: ICONS.details, title: '折叠区域 <details>', onClick: () => insertBlock('<details>\n<summary>点击展开</summary>\n\n在这里填写折叠内容。\n\n</details>', 25) });
+  makeBtn(fmt, { icon: ICONS.clock, title: '插入当前时间', onClick: insertCurrentTime });
   sep(fmt);
-  makeBtn(fmt, { label: '∑ 公式', caret: true, title: '插入数学公式（KaTeX）', onClick: (b) => openDropdown(b, [
-    { label: '行内公式 $…$', action: insertMathInline },
-    { label: '独立公式块 $$…$$', action: insertMathBlock },
-  ]) });
-  makeBtn(fmt, { icon: ICONS.diagram, label: '图表', caret: true, title: '插入 Mermaid 图表模板', onClick: (b) => openDropdown(b, [
-    { label: '流程图 graph TD', action: () => insertMermaidTemplate('flow') },
-    { label: '时序图 sequenceDiagram', action: () => insertMermaidTemplate('seq') },
-  ]) });
-  makeBtn(fmt, { label: '目录', title: '插入 [TOC] 目录标记', onClick: () => insertBlock('[TOC]', 5) });
-  makeBtn(fmt, { label: '—', title: '插入分割线', onClick: () => insertBlock('---') });
+  // 7. 文字颜色、表情、插入表格、插入图片
+  makeBtn(fmt, { icon: ICONS.palette, title: '文字颜色', onClick: (b) => openColorMenu(b) });
+  makeBtn(fmt, { label: '😊', title: '插入表情', onClick: (b) => openEmojiMenu(b) }).classList.add('fmt-emoji');
+  makeBtn(fmt, { icon: ICONS.table, title: '插入表格', onClick: insertTableTemplate });
+  makeBtn(fmt, { icon: ICONS.image, title: '插入图片（选择本地图片）', onClick: pickAndInsertImage });
+  sep(fmt);
+  // 8. mermaid 绘图、plantUML 绘图
+  makeBtn(fmt, { icon: ICONS.mermaid, title: 'Mermaid 绘图', onClick: () => insertMermaidTemplate('flow') });
+  makeBtn(fmt, { icon: ICONS.plantuml, title: 'PlantUML 绘图', onClick: () => insertBlock('```plantuml\n@startuml\nAlice -> Bob: Hello\n@enduml\n```', 13) });
 
   const right = $('toolbar-right');
   const vmGroup = document.createElement('div');
@@ -1581,7 +1678,6 @@ function bindEvents() {
   });
 
   // 标签栏右侧 + 与空白处双击新建
-  $('new-tab-btn').addEventListener('click', () => newDocument());
   $('tabbar').addEventListener('dblclick', (e) => { if (!e.target.closest('.tab-item')) newDocument(); });
   window.addEventListener('auxclick', (e) => { if (e.button === 1) e.preventDefault(); });
 

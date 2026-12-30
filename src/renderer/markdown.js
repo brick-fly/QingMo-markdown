@@ -395,6 +395,7 @@ export function sanitizeMarkdownHtml(html) {
   return DOMPurify.sanitize(html, {
     USE_PROFILES: { html: true, mathMl: true },
     FORBID_TAGS: ['style'],
+    ADD_ATTR: ['align', 'color'],
     // 保留默认 SANITIZE_DOM 与 SAFE_FOR_XML 防护；SANITIZE_NAMED_PROPS 会改写 id 破坏目录锚点故不开
   });
 }

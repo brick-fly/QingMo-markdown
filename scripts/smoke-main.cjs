@@ -349,8 +349,8 @@ async function run() {
     const firstId = T.state.activeTabId;
     T.newDocument(); // 同步检查：若走旧的 confirmIfDirty 异步分支，标签数不会立刻增加
     const firstSync = { count: T.state.tabs.length, activeChanged: T.state.activeTabId !== firstId };
-    document.getElementById('new-tab-btn').click();
-    document.getElementById('new-tab-btn').click();
+    document.querySelector('.side-new').click();
+    document.querySelector('.side-new').click();
     const firstTab = T.state.tabs.find(t => t.id === firstId);
     return {
       ...firstSync,
@@ -586,28 +586,29 @@ async function run() {
     viewModes.editSaved === 'edit' && viewModes.previewSaved === 'preview' && viewModes.splitSaved === 'split',
     { wsWidth, ...viewModes });
 
-  // H. 新建入口去重：工具栏不再放新建按钮，仅保留标签栏右侧 +
+  // H. 新建 + 已移至左侧纵向工具栏顶部，标签栏无 + 且无标签时隐藏整行
   const newBtns = await js(`
+    const T = window.__qmTest;
+    const sideNew = document.querySelector('.side-toolbar .side-new');
+    const before = T.state.tabs.length;
+    sideNew.click();
+    const after = T.state.tabs.length;
+    for (const id of T.state.tabs.map(t => t.id)) await T.closeTab(id, 'discard');
+    const tabbarHiddenWhenEmpty = document.getElementById('tabbar').classList.contains('hidden');
+    T.newDocument();
+    const tabbarVisibleWithTab = !document.getElementById('tabbar').classList.contains('hidden');
     return {
-      toolbarBtns: document.querySelectorAll('#toolbar-file button').length,
+      sideNewText: sideNew?.textContent.trim(), sideNewTitle: sideNew?.title || '',
       hasTabbarPlus: !!document.getElementById('new-tab-btn'),
-      tabbarPlusTitle: document.getElementById('new-tab-btn')?.title || '',
+      sideLeft: Math.round(sideNew.getBoundingClientRect().left),
+      created: after === before + 1,
+      tabbarHiddenWhenEmpty, tabbarVisibleWithTab,
     };
   `);
-  check('新建入口仅保留标签栏 +（工具栏无重复新建图标）',
-    newBtns.toolbarBtns === 3 && newBtns.hasTabbarPlus, newBtns);
-
-  // H2. 新建 + 按钮紧贴标签列表左侧（不被 flex:1 推到窗口最右端）
-  const plusPos = await js(`
-    const tabs = Array.from(document.querySelectorAll('#tab-list .tab-item'));
-    const lastTab = tabs[tabs.length - 1];
-    const btn = document.getElementById('new-tab-btn');
-    const rLast = lastTab.getBoundingClientRect();
-    const rBtn = btn.getBoundingClientRect();
-    return { lastRight: Math.round(rLast.right), btnLeft: Math.round(rBtn.left), gap: Math.round(rBtn.left - rLast.right), winW: window.innerWidth };
-  `);
-  check('新建 + 按钮位于左侧紧贴最后一个标签右侧',
-    plusPos.gap >= 0 && plusPos.gap <= 20 && plusPos.btnLeft < plusPos.winW * 0.5, plusPos);
+  check('新建 + 位于左侧竖栏顶部，标签栏无 + 且无标签时隐藏整行',
+    newBtns.sideNewText === '新建' && /Ctrl\+N/.test(newBtns.sideNewTitle) && !newBtns.hasTabbarPlus &&
+    newBtns.sideLeft <= 8 && newBtns.created && newBtns.tabbarHiddenWhenEmpty && newBtns.tabbarVisibleWithTab,
+    newBtns);
 
   // H3. 编辑器行号栏：行数匹配、与文本基线对齐、滚动同步、自动换行行高匹配
   const gutterCheck = await js(`
@@ -687,10 +688,10 @@ async function run() {
       strictlyVertical, topbarBtns: topbarBtns.length, menuRight, themeLabel,
     };
   `);
-  check('横向文件/工具按钮改为左侧纵向工具栏（7 项竖排、顶栏无重复、菜单向右弹出）',
+  check('横向文件/工具按钮改为左侧纵向工具栏（8 项竖排、顶栏无重复、菜单向右弹出）',
     sideBar.sideLeft <= 2 && sideBar.sideWidth > 40 && sideBar.sideWidth < 80 &&
     sideBar.wsLeft >= sideBar.sideLeft + sideBar.sideWidth - 1 &&
-    sideBar.count === 7 && sideBar.strictlyVertical && sideBar.topbarBtns === 0 &&
+    sideBar.count === 8 && sideBar.strictlyVertical && sideBar.topbarBtns === 0 &&
     sideBar.menuRight && sideBar.themeLabel === '主题', sideBar);
 
   // K. 去掉左上角 logo；关闭最后一个标签真正删除，首页展示 Markdown 常用命令，且未命名序号不递增
@@ -717,6 +718,47 @@ async function run() {
   check('去除左上角 logo；关闭最后一个标签真正删除、首页展示 MD 常用命令且未命名序号不再上涨',
     !homeState.hasBrand && homeState.afterCloseCount === 0 && homeState.homeVisible && homeState.hasSyntax &&
     homeState.afterExtraClick.length === 0 && homeState.newLabel === '未命名', homeState);
+
+  // L. 工具条 8 组共 34 项，补齐表情/颜色/锚点/折叠/时间/对齐/PlantUML 等动作
+  const toolbarFull = await js(`
+    const T = window.__qmTest;
+    const btns = Array.from(document.querySelectorAll('#toolbar-format .tb-btn'));
+    const titles = btns.map(b => b.title);
+    const mustHave = ['1 级标题','6 级标题','加粗','删除线','斜体','引用','高亮标记',
+      '有序列表','无序列表','水平线','段落内换行','段落居左','段落居中','段落居右','水平居中',
+      '行内代码','代码块','行内公式','整行公式','超链接','锚点连接','任务列表','折叠区域','插入当前时间',
+      '文字颜色','插入表情','插入表格','插入图片','Mermaid 绘图','PlantUML 绘图'];
+    const missing = mustHave.filter(k => !titles.some(t => t.includes(k)));
+    const find = (k) => btns.find(b => b.title.includes(k));
+    T.editor.value = '';
+    find('插入表情').click();
+    const emojiCount = document.querySelectorAll('.emoji-item').length;
+    document.querySelector('.emoji-item').click();
+    const afterEmoji = T.editor.value;
+    find('文字颜色').click();
+    const colorCount = document.querySelectorAll('.color-swatch').length;
+    document.querySelector('.color-swatch').click();
+    const afterColor = T.editor.value;
+    find('段落居中').click();
+    find('折叠区域').click();
+    find('插入当前时间').click();
+    find('PlantUML 绘图').click();
+    const md = T.editor.value;
+    T.renderMarkdownNow();
+    const html = T.preview.innerHTML;
+    return {
+      count: btns.length, separators: document.querySelectorAll('#toolbar-format .tb-sep').length,
+      missing, emojiCount, colorCount, afterEmoji, afterColor,
+      hasAlign: html.includes('align="center"'), hasDetails: html.includes('<details>'),
+      hasTime: /\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}/.test(md),
+      hasPlantUml: md.includes('\`\`\`plantuml'),
+    };
+  `);
+  check('工具条 8 组共 34 项，补齐表情/颜色/锚点/折叠/时间/对齐/PlantUML 等动作',
+    toolbarFull.count === 34 && toolbarFull.separators === 7 && toolbarFull.missing.length === 0 &&
+    toolbarFull.emojiCount >= 30 && toolbarFull.colorCount === 8 &&
+    toolbarFull.afterEmoji.length > 0 && toolbarFull.afterColor.includes('<font color=') &&
+    toolbarFull.hasAlign && toolbarFull.hasDetails && toolbarFull.hasTime && toolbarFull.hasPlantUml, toolbarFull);
 
   // 首页（MD 常用命令）截图目检
   await js(`

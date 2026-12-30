@@ -122,6 +122,26 @@ button { font-family: inherit; }
 .tb-btn:active, .tb-btn.active { background: var(--accent-soft); color: var(--accent); }
 .tb-btn svg { flex-shrink: 0; }
 .tb-btn .caret { font-size: 9px; margin-left: -1px; opacity: 0.7; }
+.tb-btn.fmt-glyph { font-family: Georgia, 'Times New Roman', serif; font-size: 15px; }
+.tb-btn.glyph-bold { font-weight: 800; }
+.tb-btn.glyph-italic { font-style: italic; }
+.tb-btn.glyph-strike { text-decoration: line-through; }
+.tb-btn.glyph-quote { font-size: 13px; letter-spacing: -1.5px; }
+.tb-btn.fmt-text { font-size: 12px; font-weight: 700; letter-spacing: -0.3px; }
+.tb-btn.fmt-emoji { font-size: 15px; }
+
+.color-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px; }
+.color-swatch {
+  width: 28px; height: 28px; border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.15); cursor: pointer;
+}
+.color-swatch:hover { outline: 2px solid var(--accent); outline-offset: 1px; }
+.emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 4px; }
+.emoji-item {
+  width: 30px; height: 30px; border: none; border-radius: 5px;
+  background: transparent; font-size: 17px; cursor: pointer;
+}
+.emoji-item:hover { background: var(--accent-soft); }
 
 .icon-btn {
   border: none;
@@ -349,6 +369,7 @@ button { font-family: inherit; }
 .side-btn:hover, .side-btn.active { background: var(--accent-soft); color: var(--accent); }
 .side-btn svg { flex-shrink: 0; }
 .side-btn .caret { display: none; }
+.side-btn.side-new { color: var(--accent); font-weight: 600; }
 
 .workspace {
   flex: 1;
