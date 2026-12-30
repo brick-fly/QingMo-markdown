@@ -1,5 +1,5 @@
 // 冒烟测试入口（由 scripts/smoke-test.mjs 用 Electron 启动）
-const { app, BrowserWindow, dialog } = require('electron');
+const { app, BrowserWindow, dialog, screen } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -85,6 +85,12 @@ async function run() {
   await sleep(500);
 
   const js = (code) => win.webContents.executeJavaScript(`(async () => { ${code} })()`);
+
+  const initSize = win.getSize();
+  const workArea = screen.getPrimaryDisplay().workArea;
+  check('初始窗口尺寸不超过当前屏幕工作区（适配 14 寸笔记本）',
+    initSize[0] <= workArea.width && initSize[1] <= workArea.height,
+    { initSize, workArea: [workArea.width, workArea.height] });
 
   // 1. 首次启动：不创建默认标签页，直接显示无标签首页
   const bootState = await js(`
@@ -821,6 +827,33 @@ async function run() {
     toolbarFull.emojiCount >= 30 && toolbarFull.colorCount === 8 &&
     toolbarFull.afterEmoji.length > 0 && toolbarFull.afterColor.includes('<font color=') &&
     toolbarFull.hasAlign && toolbarFull.hasDetails && toolbarFull.hasTime && toolbarFull.hasPlantUml, toolbarFull);
+
+  // M. 14 寸笔记本常见宽度下工具条 34 项一屏完整显示（无横向裁切）
+  const narrowResults = [];
+  for (const [w, h] of [[1366, 768], [1100, 720]]) {
+    win.setSize(w, h);
+    await sleep(200);
+    const r = await js(`
+      const fg = document.getElementById('toolbar-format');
+      const btns = Array.from(fg.querySelectorAll('.tb-btn'));
+      const tb = document.querySelector('.topbar').getBoundingClientRect();
+      const first = btns[0].getBoundingClientRect();
+      const last = btns[btns.length - 1].getBoundingClientRect();
+      return {
+        width: window.innerWidth,
+        overflow: fg.scrollWidth - fg.clientWidth,
+        firstLeft: Math.round(first.left),
+        lastRight: Math.round(last.right),
+        topbarRight: Math.round(tb.right),
+        fits: fg.scrollWidth <= fg.clientWidth + 2 && first.left >= 0 && last.right <= tb.right,
+      };
+    `);
+    narrowResults.push(r);
+  }
+  win.setSize(1360, 860);
+  await sleep(200);
+  check('14 寸笔记本宽度（1366 / 1100）工具条 34 项一屏完整显示、无左侧裁切',
+    narrowResults.every((r) => r.fits), narrowResults);
 
   // 首页（MD 常用命令）截图目检
   await js(`

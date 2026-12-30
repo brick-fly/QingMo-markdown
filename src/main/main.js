@@ -3,7 +3,7 @@
 //  1. 使用自定义 app:// 协议加载本地页面与静态资源（支持 ES Module、fetch，避免 file:// 的 CORS 限制）
 //  2. app://img/?p=... 安全地提供本地图片预览（仅允许常见图片扩展名）
 //  3. 真实磁盘文件读写（原子写入）、图片落盘 assets/、自包含 HTML 导出、隐藏窗口 printToPDF 导出 PDF
-const { app, BrowserWindow, Menu, ipcMain, dialog, shell, protocol, net } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell, protocol, net, screen } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -324,9 +324,13 @@ function rebuildMenu() {
 }
 
 function createMainWindow() {
+  // 按当前显示器工作区自适应初始窗口大小，避免 14 寸笔记本（含高 DPI 缩放）窗口超出屏幕
+  const workArea = screen.getPrimaryDisplay().workArea;
+  const initWidth = Math.min(1360, Math.max(820, workArea.width - 32));
+  const initHeight = Math.min(860, Math.max(560, workArea.height - 32));
   mainWindow = new BrowserWindow({
-    width: 1360,
-    height: 860,
+    width: initWidth,
+    height: initHeight,
     minWidth: 820,
     minHeight: 560,
     title: '青墨 Markdown',

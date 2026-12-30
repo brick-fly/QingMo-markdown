@@ -94,7 +94,8 @@ button { font-family: inherit; }
   flex-shrink: 0;
 }
 .tb-group { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.format-group { flex: 1; justify-content: center; overflow-x: auto; scrollbar-width: none; padding: 0 4px; }
+/* safe center：宽屏居中；溢出时自动回退到左对齐，避免 justify-content:center 裁掉左侧按钮 */
+.format-group { flex: 1; justify-content: safe center; overflow-x: auto; scrollbar-width: none; padding: 0 4px; }
 .format-group::-webkit-scrollbar { display: none; }
 .right-group { flex-shrink: 0; }
 .btn-row { display: flex; align-items: center; gap: 2px; }
@@ -129,6 +130,23 @@ button { font-family: inherit; }
 .tb-btn.glyph-quote { font-size: 13px; letter-spacing: -1.5px; }
 .tb-btn.fmt-text { font-size: 12px; font-weight: 700; letter-spacing: -0.3px; }
 .tb-btn.fmt-emoji { font-size: 15px; }
+
+/* 14 寸笔记本（含 125% 缩放）：收紧工具条间距与按钮尺寸，使 34 项一屏完整显示 */
+@media (max-width: 1460px) {
+  .topbar { gap: 4px; padding: 0 6px; }
+  .tb-group { gap: 2px; }
+  .tb-sep { margin: 0 3px; }
+  .tb-btn { height: 28px; min-width: 25px; padding: 0 4px; }
+}
+@media (max-width: 1280px) {
+  .topbar { gap: 2px; padding: 0 4px; }
+  .tb-group { gap: 1px; }
+  .tb-sep { margin: 0 2px; }
+  .tb-btn { height: 26px; min-width: 22px; padding: 0 2px; font-size: 12px; }
+  .tb-btn svg { width: 13px; height: 13px; }
+  .tb-btn.fmt-glyph { font-size: 14px; }
+  .tb-btn.fmt-text { font-size: 11px; }
+}
 
 .color-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px; }
 .color-swatch {
