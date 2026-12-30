@@ -86,11 +86,10 @@ for (const pkg of ['marked', 'dompurify', 'katex', 'highlight.js', 'mermaid']) {
   const text = licFile ? fs.readFileSync(path.join(pkgDir, licFile), 'utf8') : `License: ${pj.license}`;
   depLicenses.push(`================================================================\n${pkg}@${pj.version} (License: ${pj.license})\n================================================================\n${text.trim()}\n`);
 }
-fs.writeFileSync(
-  path.join(dist, 'THIRD_PARTY_LICENSES.txt'),
-  'Third-party open-source licenses used by 青墨 Markdown\n\n' + depLicenses.join('\n\n'),
-  'utf8',
-);
+const licensesText = 'Third-party open-source licenses used by 青墨 Markdown\n\n' + depLicenses.join('\n\n');
+// 同步写入 dist（随包合规副本）与仓库根目录（GitHub 在线查看链接指向的文件）
+fs.writeFileSync(path.join(dist, 'THIRD_PARTY_LICENSES.txt'), licensesText, 'utf8');
+fs.writeFileSync(path.join(root, 'THIRD_PARTY_LICENSES.txt'), licensesText, 'utf8');
 
 const sizeMB = (p) => (fs.statSync(p).size / 1024 / 1024).toFixed(2) + ' MB';
 console.log('\nBuild complete ->', dist);

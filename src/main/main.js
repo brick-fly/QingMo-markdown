@@ -11,6 +11,7 @@ const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 
 const APP_ROOT = path.resolve(__dirname, '..', '..', 'dist');
+const LICENSE_URL = 'https://github.com/brick-fly/QingMo-markdown/blob/main/THIRD_PARTY_LICENSES.txt';
 const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.bmp', '.ico', '.avif']);
 const ALLOWED_SETTING_KEYS = new Set(['theme', 'wordWrap', 'syncScroll', 'fontSize', 'viewMode']);
 
@@ -312,21 +313,9 @@ function rebuildMenu() {
         { label: '关于青墨 Markdown', click: () => sendMenu('about') },
         { type: 'separator' },
         {
-          // 仅在用户主动点击时，用系统默认文本查看器打开随包许可证文件，不导出任何副本
-          // 打包后 asar 内是虚拟路径，shell.openPath 无法打开；extraResources 将其释放为真实文件
+          // 仅在用户主动点击时跳转到 GitHub 仓库的第三方许可证全文页面，不读本地磁盘、不导出任何文件
           label: '查看第三方许可证全文',
-          click: async () => {
-            const candidates = [];
-            if (app.isPackaged) candidates.push(path.join(process.resourcesPath, 'THIRD_PARTY_LICENSES.txt'));
-            candidates.push(path.join(APP_ROOT, 'THIRD_PARTY_LICENSES.txt'));
-            const src = candidates.find((p) => fs.existsSync(p));
-            if (!src) {
-              dialog.showErrorBox('打开失败', '未找到随包许可证文件 THIRD_PARTY_LICENSES.txt');
-              return;
-            }
-            const errMsg = await shell.openPath(src);
-            if (errMsg) dialog.showErrorBox('打开失败', errMsg);
-          },
+          click: () => shell.openExternal(LICENSE_URL),
         },
       ],
     },
@@ -401,6 +390,7 @@ function registerIpc() {
       electron: process.versions.electron,
       chrome: process.versions.chrome,
       node: process.versions.node,
+      licenseUrl: LICENSE_URL,
     };
   });
   ipcMain.handle('settings:get', () => ({ ...settings }));

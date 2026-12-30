@@ -656,9 +656,13 @@ async function run() {
     const closedByX = !document.getElementById('about-dialog').open;
     return { opened, closedByX };
   `);
-  check('关于弹窗自绘、× 直接关闭，且代码中不存在导出许可证到 Downloads 的逻辑',
-    aboutDialog.opened && aboutDialog.closedByX && !mainSrc.includes("app.getPath('downloads')") && !mainSrc.includes('导出第三方许可证全文'),
-    aboutDialog);
+  const licenseInfo = await js(`return await window.qm.getAppInfo();`);
+  check('关于弹窗自绘、× 直接关闭，许可证跳转 GitHub 且不存在导出到 Downloads 的逻辑',
+    aboutDialog.opened && aboutDialog.closedByX && !mainSrc.includes("app.getPath('downloads')") &&
+    !mainSrc.includes('导出第三方许可证全文') &&
+    mainSrc.includes('shell.openExternal(LICENSE_URL)') &&
+    licenseInfo.licenseUrl === 'https://github.com/brick-fly/QingMo-markdown/blob/main/THIRD_PARTY_LICENSES.txt',
+    { ...aboutDialog, licenseUrl: licenseInfo.licenseUrl });
 
   // J. 左侧纵向工具栏：原顶部横向两组按钮改为竖排，下拉向右弹出，工作区紧接其右侧
   const sideBar = await js(`

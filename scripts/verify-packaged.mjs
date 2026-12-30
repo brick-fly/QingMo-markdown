@@ -158,13 +158,18 @@ try {
   const asarSizeMB = (fs.statSync(asarPath).size / 1024 / 1024).toFixed(2);
   check('app.asar 体积精简（不含开发依赖 node_modules）', fs.statSync(asarPath).size < 12 * 1024 * 1024, asarSizeMB + ' MB');
 
-  // 许可证必须在真实磁盘 resources/ 下，否则 shell.openPath 打不开 asar 虚拟路径
-  const licensePath = path.join(resourcesDir, 'THIRD_PARTY_LICENSES.txt');
-  const licenseExists = fs.existsSync(licensePath) && fs.statSync(licensePath).isFile();
-  const licenseText = licenseExists ? fs.readFileSync(licensePath, 'utf8') : '';
-  check('第三方许可证全文位于真实 resources 目录（可被系统文本查看器打开）',
-    licenseExists && licenseText.length > 10000 && ['marked@', 'mermaid@', 'katex@'].every((k) => licenseText.includes(k)),
-    { exists: licenseExists, bytes: licenseExists ? fs.statSync(licensePath).size : 0 });
+  // 许可证查看必须跳转到 GitHub，而非读取本地磁盘
+  const expectedLicenseUrl = 'https://github.com/brick-fly/QingMo-markdown/blob/main/THIRD_PARTY_LICENSES.txt';
+  const appInfo = await evalJs('window.qm.getAppInfo()');
+  const mainSrc = fs.readFileSync(path.join(root, 'src', 'main', 'main.js'), 'utf8');
+  const repoLicense = path.join(root, 'THIRD_PARTY_LICENSES.txt');
+  const repoLicenseOk = fs.existsSync(repoLicense) && fs.readFileSync(repoLicense, 'utf8').length > 10000;
+  check('查看第三方许可证全文跳转 GitHub 链接（不读本地磁盘）',
+    appInfo?.licenseUrl === expectedLicenseUrl &&
+    mainSrc.includes('shell.openExternal(LICENSE_URL)') &&
+    !mainSrc.includes('shell.openPath(src)') &&
+    repoLicenseOk,
+    { licenseUrl: appInfo?.licenseUrl, repoLicenseBytes: repoLicenseOk ? fs.statSync(repoLicense).size : 0 });
 
   try { ws.send(JSON.stringify({ id: ++msgId, method: 'Browser.close', params: {} })); } catch { /* ignore */ }
   await sleep(1500);

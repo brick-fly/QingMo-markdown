@@ -10,7 +10,7 @@
 - **安全渲染**：DOMPurify 消毒 + 严格 CSP + 自定义特权协议 `app://`（静态资源本地加载，图片扩展名白名单）。
 - **编辑器体验**：行号（含软换行高度对齐与滚动同步）、自动换行开关、字号调整、深浅色主题。
 - **导入导出**：导出独立 HTML（内联样式与字体）、导出 PDF；支持 Windows 文件关联双击打开。
-- **开源合规**：使用 DOMPurify 等宽松许可证依赖，构建时自动生成第三方许可证全文 `THIRD_PARTY_LICENSES.txt`。
+- **开源合规**：使用 DOMPurify 等宽松许可证依赖，构建时自动生成第三方许可证全文 `THIRD_PARTY_LICENSES.txt`（仓库根目录与 `dist/` 各一份），菜单「帮助 → 查看第三方许可证全文」跳转到仓库中的该文件。
 
 ## 技术栈与目录结构
 
@@ -20,7 +20,7 @@
 | `src/renderer/` | 前端源码：`index.html`、`styles.css`、`app.js`（应用逻辑）、`markdown.js`（渲染管线） |
 | `assets/` | 应用图标 |
 | `scripts/` | `package-win.mjs`（Windows 打包）、`smoke-main.cjs` / `smoke-test.mjs`（冒烟测试）、`verify-packaged.mjs`（打包产物验证） |
-| `build.mjs` | esbuild 构建脚本：打包渲染层与 Mermaid 单文件 ESM、复制 KaTeX 字体/CSS、汇总第三方许可证到 `dist/` |
+| `build.mjs` | esbuild 构建脚本：打包渲染层与 Mermaid 单文件 ESM、复制 KaTeX 字体/CSS、汇总第三方许可证到仓库根目录与 `dist/` |
 
 核心依赖：`marked@12`、`DOMPurify@3`、`KaTeX@0.16.9`、`highlight.js@11.9`、`Mermaid@11.15`；构建工具 `esbuild`，打包工具 `electron-builder@26`，运行环境 `Electron@44`。
 
@@ -48,4 +48,4 @@ npm run dist
 
 ## 许可证
 
-项目自身代码以 [MIT License](LICENSE) 开源。第三方依赖许可证由 `npm run build` 汇总生成至 `dist/THIRD_PARTY_LICENSES.txt`，并随安装包分发。
+项目自身代码以 [MIT License](LICENSE) 开源。第三方依赖许可证由 `npm run build` 汇总生成至仓库根目录的 [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt)（同时复制到 `dist/THIRD_PARTY_LICENSES.txt` 随安装包分发）。
