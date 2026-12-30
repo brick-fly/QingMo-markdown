@@ -86,7 +86,54 @@ async function run() {
 
   const js = (code) => win.webContents.executeJavaScript(`(async () => { ${code} })()`);
 
-  // 1. 默认欢迎文档渲染
+  // 1. 首次启动：不创建默认标签页，直接显示无标签首页
+  const bootState = await js(`
+    return {
+      tabCount: window.__qmTest.state.tabs.length,
+      homeVisible: !document.getElementById('home-view').classList.contains('hidden'),
+      workspaceHidden: document.getElementById('workspace').classList.contains('hidden'),
+      tabbarHidden: document.getElementById('tabbar').classList.contains('hidden'),
+      homeHasSyntax: document.getElementById('home-content').innerHTML.includes('<table>'),
+    };
+  `);
+  check('首次启动无默认标签，直接显示 Markdown 常用命令首页',
+    bootState.tabCount === 0 && bootState.homeVisible && bootState.workspaceHidden &&
+    bootState.tabbarHidden && bootState.homeHasSyntax, bootState);
+
+  const initialWinTitle = win.getTitle();
+  check('启动窗口标题为「青墨 Markdown」且无重复应用名后缀', initialWinTitle === '青墨 Markdown', initialWinTitle);
+
+  // 2. 载入样例文档验证标题/表格/公式/代码块与 Mermaid 渲染
+  const sampleDoc = [
+    '# 样例文档',
+    '',
+    '## 快速上手',
+    '### 数学公式',
+    '行内 $E = mc^2$ 与 $a^2 + b^2 = c^2$，价格 $5 和 $10 不误判为公式。',
+    '',
+    '$$',
+    '\\int_a^b f(x)\\,dx = F(b) - F(a)',
+    '$$',
+    '',
+    '### 表格',
+    '| 功能 | 写法 |',
+    '| --- | --- |',
+    '| 公式 | $...$ |',
+    '',
+    '### 代码',
+    '```python',
+    'print("hello")',
+    '```',
+    '',
+    '### Mermaid',
+    '```mermaid',
+    'graph TD',
+    '  A[开始] --> B[完成]',
+    '```',
+    '',
+  ].join('\n');
+  await js(`window.__qmTest.loadDocument(null, ${JSON.stringify(sampleDoc)}); return true;`);
+  await sleep(300);
   const defaultInfo = await js(`
     return {
       headings: document.querySelectorAll('#preview h1, #preview h2, #preview h3').length,
@@ -95,13 +142,8 @@ async function run() {
       codeBlocks: document.querySelectorAll('#preview .code-block').length,
     };
   `);
-  check('默认文档渲染标题/表格/公式/代码块', defaultInfo.headings > 5 && defaultInfo.tables >= 1 && defaultInfo.katex >= 2 && defaultInfo.codeBlocks >= 1, defaultInfo);
+  check('样例文档渲染标题/表格/公式/代码块', defaultInfo.headings > 5 && defaultInfo.tables >= 1 && defaultInfo.katex >= 2 && defaultInfo.codeBlocks >= 1, defaultInfo);
 
-  const initialWinTitle = win.getTitle();
-  check('窗口标题不追加重复的「 - 青墨 Markdown」字段',
-    initialWinTitle.replace(/^● /, '') === '欢迎使用青墨 Markdown.md', initialWinTitle);
-
-  // 2. 等待默认 Mermaid 图表渲染完成
   await js('await window.__qmTest.renderMermaidDone(); return true;');
   const defaultMermaid = await js(`
     const d = document.querySelector('#preview .mermaid-diagram');

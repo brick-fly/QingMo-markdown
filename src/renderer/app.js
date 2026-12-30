@@ -1,69 +1,6 @@
 // 青墨 Markdown —— 前端主控制器（干净重写，无第三方站点代码）
 import { renderMarkdown, renderMermaidDiagrams, extractOutline } from './markdown.js';
 
-const DEFAULT_DOC = `# 欢迎使用青墨 Markdown
-
-这是一个**完全离线运行**的桌面 Markdown 编辑器。文件保存在你的本地磁盘上，不上传任何服务器。
-
-## 快速上手
-
-- 左侧输入 Markdown，右侧实时预览
-- 点击 **保存** 或按 \`Ctrl + S\` 保存到原文件位置
-- 直接把截图粘贴到编辑区，图片会自动保存到文档旁的 \`assets/\` 文件夹
-- 点击预览区任务列表的复选框，可直接勾选/取消
-
-## 扩展能力一览
-
-### 任务列表
-
-- [x] 本地文件打开与原地保存
-- [x] 数学公式、代码高亮、Mermaid 图表
-- [ ] 写下你的第一篇文档
-
-### 表格与目录
-
-输入 \`[TOC]\` 可生成自动目录，下表展示支持的语法：
-
-| 功能 | 写法 | 状态 |
-| --- | --- | --- |
-| 数学公式 | \`$...$\` 或 \`$$...$$\` | 支持 |
-| Mermaid 图表 | \`\`\`mermaid\` 代码块 | 支持 |
-| 脚注与提示框 | \`[^1]\` / \`[!NOTE]\` | 支持 |
-
-> [!TIP]
-> 提示：工具栏右侧可以切换浅色/深色主题、查看大纲或导出 HTML 和 PDF。
-
-### 数学与代码
-
-质能方程 $E = mc^2$ 支持行内显示，也可以块级居中显示：
-
-$$
-\\int_a^b f(x)\\,dx = F(b) - F(a)
-$$
-
-\`\`\`python
-def greet(name: str) -> str:
-    return f"你好，{name}！"
-
-print(greet("世界"))
-\`\`\`
-
-### Mermaid 流程图
-
-\`\`\`mermaid
-graph TD
-    A[开始写作] --> B{内容完成?}
-    B -- 否 --> A
-    B -- 是 --> C[保存到本地 .md 文件]
-\`\`\`
-
-### 其他细节
-
-支持 ==黄色高亮标记== 和脚注引用[^1]。
-
-[^1]: 这是一段脚注说明，正文中的上标编号可点击跳转。
-`;
-
 // 无标签时的首页：Markdown 常用操作命令速查
 const HOME_MD = `# Markdown 常用操作命令
 
@@ -569,19 +506,6 @@ let tabSeq = 0;
 let closeFlowRunning = false;
 let recoveryBootDone = false;
 let recoveryTimer = null;
-let initialWelcomeTabId = null;
-
-function dropPristineInitialWelcome() {
-  if (state.tabs.length === 1 && state.tabs[0].id === initialWelcomeTabId) {
-    const t = state.tabs[0];
-    if (!t.filePath && t.content === DEFAULT_DOC && !t.dirty) {
-      state.tabs = [];
-      state.activeTabId = null;
-      return true;
-    }
-  }
-  return false;
-}
 
 function normPath(fp) {
   return fp ? String(fp).replace(/\//g, '\\').toLowerCase() : '';
@@ -1783,7 +1707,7 @@ function bindEvents() {
     }
   });
 
-  window.qm.onOpenPathFromOs((filePath) => { dropPristineInitialWelcome(); openFilePath(filePath); });
+  window.qm.onOpenPathFromOs((filePath) => { openFilePath(filePath); });
 }
 
 // 测试钩子（供自动化冒烟测试调用）
@@ -1826,9 +1750,8 @@ window.__qmTest = {
   $('opt-sync').checked = state.syncScroll;
   if (settings.fontSize) applyFontSize(settings.fontSize);
 
-  // 初始欢迎标签（内容干净，不标脏）
-  const welcomeTab = createTab({ filePath: null, content: DEFAULT_DOC, savedContent: DEFAULT_DOC, dirty: false });
-  initialWelcomeTabId = welcomeTab.id;
+  // 首次启动不创建默认标签页，直接展示无标签首页（Markdown 常用操作命令）
+  syncHomeVisibility();
 
   // 检查是否有未保存的多标签恢复草稿
   try {
@@ -1841,10 +1764,6 @@ window.__qmTest = {
     if (items.length) {
       const restore = await window.qm.askRestoreRecovery(rec.savedAt || 0);
       if (restore) {
-        // 初始欢迎标签未被用户修改则移除，避免多出一个欢迎页
-        if (state.tabs.length === 1 && welcomeTab.filePath === null && welcomeTab.content === DEFAULT_DOC && !welcomeTab.dirty) {
-          state.tabs = [];
-        }
         for (const it of items) {
           createTab({
             filePath: it.filePath || null,
@@ -1867,7 +1786,7 @@ window.__qmTest = {
 
   // 命令行传入的文件（双击 .md 用本软件打开）：在新标签页打开
   const initialFile = await window.qm.getInitialFile();
-  if (initialFile) { dropPristineInitialWelcome(); await openFilePath(initialFile); }
+  if (initialFile) await openFilePath(initialFile);
 
   document.body.dataset.ready = '1';
 })();
