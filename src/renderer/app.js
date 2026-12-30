@@ -1582,8 +1582,6 @@ function bindEvents() {
 
   // 标签栏右侧 + 与空白处双击新建
   $('new-tab-btn').addEventListener('click', () => newDocument());
-  $('home-new-btn').addEventListener('click', () => newDocument());
-  $('home-open-btn').addEventListener('click', () => openViaDialog());
   $('tabbar').addEventListener('dblclick', (e) => { if (!e.target.closest('.tab-item')) newDocument(); });
   window.addEventListener('auxclick', (e) => { if (e.button === 1) e.preventDefault(); });
 

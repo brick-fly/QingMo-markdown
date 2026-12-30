@@ -709,8 +709,8 @@ async function run() {
     if (closeBtn) closeBtn.click();
     await new Promise(r => setTimeout(r, 80));
     const afterExtraClick = T.state.tabs.map(t => t.untitledLabel);
-    // 从首页新建文档：序号重新从「未命名」开始
-    document.getElementById('home-new-btn').click();
+    // 新建文档：序号重新从「未命名」开始
+    T.newDocument();
     const newLabel = T.state.tabs[0]?.untitledLabel;
     return { hasBrand, afterCloseCount, homeVisible, hasSyntax, afterExtraClick, newLabel, homeLen: homeText.length };
   `);
